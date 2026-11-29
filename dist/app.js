@@ -156,11 +156,10 @@ function openFile(id,person=0){
  fileIndex=cases.findIndex(c=>c.id===id);if(fileIndex<0)return;
  const c=cases[fileIndex];subjectIndex=(person+c.people.length)%c.people.length;
  const p=c.people[subjectIndex],photo=portraits[p.name];
- const img=photo?asset('people/'+photo+'.webp'):archiveArt(c);
- // Case illustrations accompany subject records that lack a verified portrait.
- const showFileArt=!photo&&(!['001','002','005','008'].includes(c.id));
- const visual=photo||showFileArt?'<img src="'+img+'" alt="'+escapeHTML(photo?'Photograph of '+p.name:'Case illustration for '+c.title)+'">':'<div class="subject-record">'+icon('file')+'<b>SUBJECT RECORD</b><span>FILE № '+c.id+' / '+pad(subjectIndex+1)+'</span></div>';
- const credit=photo?'Archive photograph':showFileArt?'Case illustration':'Subject record';
+ const img=photo?asset('people/'+photo+'.webp'):asset('bybit.webp');
+ const alt=photo?'Photograph of '+p.name:'Editorial illustration of an anonymous figure seen from behind';
+ const visual='<img src="'+img+'" alt="'+escapeHTML(alt)+'">';
+ const credit=photo?'Archive photograph':'Editorial illustration';
  const card='<div class="subject"><div class="subject-picture">'+visual+'<span class="stampprint">'+escapeHTML(p.stamp)+'</span><span class="picture-credit">'+credit+'</span></div><div class="subject-info"><small>'+escapeHTML(p.stamp)+'</small><h3>'+escapeHTML(p.name)+'</h3><span class="role">'+escapeHTML(p.role)+'</span><p>'+escapeHTML(p.note)+'</p><blockquote>“'+escapeHTML(p.quote)+'”<cite>'+escapeHTML(p.quoteBy)+'</cite></blockquote></div></div>';
  const list=c.people.map((person,i)=>'<button type="button" class="subject-tab" data-subject="'+i+'" aria-pressed="'+(i===subjectIndex)+'"><span>'+pad(i+1)+'</span><b>'+escapeHTML(person.name)+'</b></button>').join('');
  const sources='<div class="token-rule dossier-sources"><b>PRIMARY SOURCES</b><p>'+external(c.source,c.sourceName)+(p.source?' &nbsp; '+external(p.source,'Subject source'):'')+(c.amountSource?' &nbsp; '+external(c.amountSource,'Amount source'):'')+(photo?' &nbsp; <button class="source-link" data-act="credits">Photo credit</button>':'')+'</p></div>';
@@ -204,7 +203,7 @@ function openBank(){
  showDialog('bank','HIDDEN EXHIBIT / TEN TAPS','<h2 class="dialog-title" id="dialog-title">The mammoth delivers.</h2><div class="delivery-line"><img class="bank-actor" alt="The mammoth" src="'+asset('mammoth.webp')+'"><span>“I agreed to this myself.”</span></div><div class="bank-scene"><div class="bank-card"><div class="bank-front">MAMMOTH BANK</div><div class="bank-back"><div class="bank-stripe"></div><small>MAMMOTH BANK · EXHIBIT A</small><b>$SCAM CONTRACT</b><code>'+(mintReady?escapeHTML(config.mint):'UNISSUED / verified Solana mint pending')+'</code>'+purchase()+'</div></div></div><div class="dialog-foot"><p class="dialog-intro">Ten taps. One very voluntary mammoth.</p>'+button('token','Token dossier','coin')+'</div>');
 }
 function openCredits(){
- showDialog('credits','ARCHIVE / IMAGE SOURCES','<h2 class="dialog-title" id="dialog-title">Photo credits.</h2><p class="dialog-intro">Dossier photographs are cropped and displayed in monochrome. Covers, evidence stills and the mammoth are editorial illustrations.</p>'+[
+ showDialog('credits','ARCHIVE / IMAGE SOURCES','<h2 class="dialog-title" id="dialog-title">Photo credits.</h2><p class="dialog-intro">Dossier photographs are cropped and displayed in monochrome. Covers, evidence stills and the mammoth are editorial illustrations. The hooded figure is a generic illustration used when a verified portrait is unavailable.</p>'+[
  ['Sam Bankman-Fried','Cointelegraph, Bitcoin 2021','https://commons.wikimedia.org/wiki/File:Sam_Bankman-Fried.png','CC BY 3.0','https://creativecommons.org/licenses/by/3.0/'],
  ['Ruja Ignatova','FBI wanted poster, June 2022','https://commons.wikimedia.org/wiki/File:Ruja_Ignatova_FBI_(rightpic).jpg','Public domain (US)',''],
  ['Changpeng Zhao','Piaras Ó Mídheach / Web Summit via Sportsfile, 2022','https://commons.wikimedia.org/wiki/File:PO1_3369_(52470342437).jpg','CC BY 2.0','https://creativecommons.org/licenses/by/2.0/'],
