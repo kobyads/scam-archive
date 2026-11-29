@@ -159,5 +159,5 @@ body[data-page="lab"] #polaroid{width:min(62%,292px)}
  .wallet-dialog-head .dialog-title{font-size:2rem}
 }
 @media(prefers-reduced-motion:reduce){
- .wallet-card-trigger:hover{transform:rotate(-3deg)}
+ .wallet-card-trigger{transition:none}
 }

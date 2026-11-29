@@ -219,7 +219,7 @@ function xCaption(hook,link,tags){
 }
 function caseCaption(c){
  const tag={Fraud:'#CryptoFraud',Hack:'#CryptoHack',Enforcement:'#CryptoNews'}[c.category];
- return xCaption(c.title+': '+c.subtitle+'. '+c.amount+' '+c.metric.toLowerCase()+'. Read the file:',caseURL(c),tag);
+ return xCaption(c.title+': '+c.subtitle+'. '+c.amount+' — '+c.metric+'. Read the file:',caseURL(c),tag);
 }
 function openFuture(){
  showDialog('future','UNASSIGNED / NEXT CASE','<h2 class="dialog-title" id="dialog-title">Your space on the wall.</h2><p class="dialog-intro">There’s an empty pin for the next case and a blank polaroid for you. Claim the second one.</p><div class="token-rule"><b>Future case intake</b><p>A dated primary source, a figure above $500,000 and a clear account of who did what. New files enter the board after editorial review.</p></div><div class="dialog-tools">'+button('make-stamp','Make my polaroid','stamp','primary')+'<a class="btn secondary" target="_blank" rel="noopener noreferrer" href="'+tweetURL(xCaption('Case lead\nCase: \nDate: \nAmount and what it measures: \nPrimary source: ','future-file.html','#Crypto'))+'">'+icon('x')+' Draft a case lead</a></div>');
