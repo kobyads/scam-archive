@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121211">
+<title>Top Wallets — The Scam Archive</title>
+<meta name="description" content="Read-only previews of Solana token holder balances and supply shares.">
+<link rel="icon" href="assets/mark.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="assets/head.woff" as="font" type="font/woff" crossorigin>
+
+</head>
+<body data-page="wallets">
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast" id="top"><div class="wrap navrow">
+<a class="brand" href="index.html" aria-label="The Scam Archive home"><span class="brand-mark" data-icon="fingerprint"></span><span>SCAM<span class="brand-light"> ARCHIVE</span></span></a>
+<nav aria-label="Main navigation" id="navigation"><a href="case-files.html">Case files</a><a href="stamp-lab.html">Stamp lab</a><a href="black-diploma.html">Black diploma</a><a href="top-wallets.html" class="nav-active" aria-current="page">Top wallets</a><a href="holder-badges.html">Holder badges</a></nav>
+<div class="nav-actions"><a class="token-toggle" href="token.html"><i data-icon="coin"></i> <b data-ticker>$SCAM</b> TOKEN</a><button class="menu icon-button" id="menu" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation"><i data-icon="menu"></i></button></div>
+</div></header>
+<main id="main"><nav aria-label="Breadcrumb" class="crumb wrap"><a href="index.html">Archive</a><span aria-hidden="true">/</span><span aria-current="page">Top Wallets</span></nav>
+<section id="wallets" class="wallet-section"><div class="wrap section">
+<div class="section-head"><div><div class="kicker"><span class="red-rule"></span> ON-CHAIN REGISTRY</div><h1>TOP WALLETS<span class="red">.</span></h1></div><div class="wallet-nav"><button id="wallet-pause" class="icon-button" aria-label="Pause wallet slideshow"><i data-icon="pause"></i></button><span class="vline"></span><button id="wallet-prev" class="icon-button" aria-label="Previous wallet"><i data-icon="left"></i></button><span id="wallet-page" class="label">01 / 05</span><button id="wallet-next" class="icon-button" aria-label="Next wallet"><i data-icon="right"></i></button></div></div>
+<div class="wallet-cabinet" id="wallet-cabinet" aria-roledescription="carousel" aria-label="Top token wallets"><div id="wallet-slide"></div></div>
+<div class="wallet-foot"><span id="wallet-feed" role="status">Preview register · fictional token balances</span><div><button id="wallet-refresh" class="text-btn" hidden><i data-icon="rotate"></i> Refresh</button><button id="wallet-source" class="text-btn"><i data-icon="link"></i> Load a mint</button></div></div>
+</div></section><div class="wrap page-section"><aside class="page-callout"><div><div class="kicker">HOLDER REGISTRY</div><h2>From balance to badge.</h2><p>Check a holder tier or read the rules for the daily diploma draw.</p></div><a class="btn secondary" href="holder-badges.html"><i data-icon="fingerprint"></i> Holder badges</a></aside></div>
+</main>
+<footer class="wrap footer"><a class="brand" href="index.html"><span class="brand-mark" data-icon="fingerprint"></span> SCAM ARCHIVE</a><p>Crypto case files &amp; on-chain satire.</p><div><a class="text-btn" href="daily-dossier.html">Daily dossier</a><a class="text-btn" href="future-file.html">Submit a lead</a><a class="text-btn" href="token.html">Token dossier</a><a class="text-btn" href="about.html">About</a></div></footer>
+<dialog id="modal" aria-labelledby="dialog-title"><div class="dialog-shell"><div class="dialog-top"><span class="kicker" id="dialog-label"></span><button class="icon-button" id="dialog-close" aria-label="Close dialog"><i data-icon="close"></i></button></div><div id="dialog-content"></div></div></dialog>
+<div role="status" aria-live="polite" id="toast"></div>
+<script src="config.js"></script><script src="cases.js"></script><script src="icons.js"></script><script src="app.js"></script><script src="wallets.js"></script>
+</body></html>

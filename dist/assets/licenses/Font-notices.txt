@@ -1,0 +1,9 @@
+Open Sans and Open Sans Condensed
+Digitized data copyright (c) 2010–2011, Google Corporation.
+The browser font files head.woff and body.woff are subsetted WOFF builds.
+See Open-Sans-Apache-2.0.txt for the license terms.
+
+Source Code Pro
+Copyright (c) 2010–2020, Adobe Systems Incorporated, with Reserved Font Name 'Source'.
+The distributed mono.ttf is the original Source Code Pro Regular font.
+See Source-Code-Pro-OFL.txt for the license terms.
