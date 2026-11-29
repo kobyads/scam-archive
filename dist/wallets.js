@@ -6,6 +6,7 @@
  let register={rows:fixture,total:1000000000n,decimals:0,mint:'',mode:'demo',token:'$SCAM'};
  let playing=!reduceMotion.matches,index=0,timer=0,visible=false,request=0,loading=false;
  let activeMint=mintReady?config.mint:'',loadedAt=0;
+ let walletOpener='';
  const deck=$('#wallet-cabinet'),card=$('#wallet-slide');
  const short=s=>s.length<18?s:s.slice(0,7)+'…'+s.slice(-6);
  function fullNumber(n,d){const power=10n**BigInt(d),fraction=d?(n%power).toString().padStart(d,'0').replace(/0+$/,''):'';return (n/power).toLocaleString('en-US')+(fraction?'.'+fraction:'')}
@@ -20,6 +21,12 @@
   return '<svg viewBox="-1 -1 11 11" aria-hidden="true" fill="currentColor">'+cells+'</svg>';
  }
  function current(){return register.rows[index]}
+ function walletPass(w){
+  const {mode,decimals}=register;
+  const role=mode==='reference'?'Reference holder':tier(w.raw,decimals);
+  const label=mode==='demo'?'SPECIMEN CARD':mode==='reference'?'REFERENCE MINT':'ON-CHAIN RECORD';
+  return '<span class="wallet-pass-head"><span>'+icon('fingerprint')+' ARCHIVE REGISTRY</span><small>'+label+'</small></span><span class="wallet-plastic"><span class="wallet-chip"></span><span>RANK <b>№ '+pad(index+1)+'</b></span></span><span class="wallet-id">'+escapeHTML(short(w.owner))+'</span><span class="wallet-pass-foot"><span>'+escapeHTML(role)+'</span><i class="wallet-network">◎</i></span>';
+ }
  function status(){const r=register;if(r.mode==='demo')return 'Preview register · fictional token balances';if(r.mode==='empty')return 'No positive balances at finalized slot '+r.slot;return (r.mode==='reference'?'Reference mint':'Project mint')+' '+short(r.mint)+' · finalized slot '+r.slot+' · '+new Date(loadedAt).toLocaleTimeString('en-GB',{timeZone:'UTC'})+' UTC'}
  function paint(animate=false){
   const r=register,w=current(),demo=r.mode==='demo';
@@ -29,25 +36,61 @@
   $('#wallet-source').innerHTML=icon('link')+(activeMint?'Change mint':'Load a mint');
   $('#wallet-feed').textContent=status();
   if(!w){card.innerHTML='<div class="wallet-empty"><h3>No wallet records.</h3><p>There are no eligible owners with a positive token balance in this snapshot.</p></div>';return}
-  const role=r.mode==='reference'?'Reference holder':tier(w.raw,r.decimals),previewLabel=demo?'SPECIMEN CARD':r.mode==='reference'?'REFERENCE MINT':'ON-CHAIN RECORD';
   const whole=fullNumber(w.raw,r.decimals),isMillions=w.raw>=1000000n*10n**BigInt(r.decimals);
-  card.innerHTML='<div class="wallet-pass"><div class="wallet-pass-head"><span>'+icon('fingerprint')+' ARCHIVE REGISTRY</span><small>'+previewLabel+'</small></div><div class="wallet-plastic"><div class="wallet-chip"></div><span>RANK <b>№ '+pad(index+1)+'</b></span></div><div class="wallet-id">'+escapeHTML(short(w.owner))+'</div><div class="wallet-pass-foot"><span>'+escapeHTML(role)+'</span><i class="wallet-network">◎</i></div></div><div class="wallet-facts"><div class="kicker">'+(demo?'SAMPLE BALANCE':r.mode==='reference'?'REFERENCE TOKEN BALANCE':'VERIFIED TOKEN BALANCE')+'</div><h3>'+escapeHTML(numberShort(w.raw,r.decimals))+' <em>'+escapeHTML(r.token)+'</em></h3><p title="'+escapeHTML(whole)+'">'+escapeHTML(whole)+' tokens'+(isMillions?' · million-token holder':'')+'</p><div class="wallet-metrics"><div><small>Share of supply</small><strong>'+escapeHTML(percent(w.raw,r.total))+'</strong></div><div><small>Wallet identicon</small><span class="wallet-ident">'+walletPrint(w.owner)+'</span></div></div><div class="wallet-links"><button class="small-btn" id="wallet-inspect">'+icon('file')+' Wallet dossier</button>'+(demo?'':'<a class="small-btn" href="https://solscan.io/account/'+w.owner+'" target="_blank" rel="noopener noreferrer">'+icon('open')+' View on Solscan</a>')+'</div></div>';
-  $('#wallet-inspect').onclick=inspect;
+  card.innerHTML='<button type="button" id="wallet-card-trigger" class="wallet-pass wallet-card-trigger" aria-haspopup="dialog" aria-label="Open wallet '+(index+1)+' of '+r.rows.length+'">'+walletPass(w)+'</button><div class="wallet-facts"><div class="kicker">'+(demo?'SAMPLE BALANCE':r.mode==='reference'?'REFERENCE TOKEN BALANCE':'VERIFIED TOKEN BALANCE')+'</div><h3>'+escapeHTML(numberShort(w.raw,r.decimals))+' <em>'+escapeHTML(r.token)+'</em></h3><p title="'+escapeHTML(whole)+'">'+escapeHTML(whole)+' tokens'+(isMillions?' · million-token holder':'')+'</p><div class="wallet-metrics"><div><small>Share of supply</small><strong>'+escapeHTML(percent(w.raw,r.total))+'</strong></div><div><small>Wallet identicon</small><span class="wallet-ident">'+walletPrint(w.owner)+'</span></div></div><div class="wallet-links"><button class="small-btn" id="wallet-inspect" aria-haspopup="dialog">'+icon('file')+' Wallet dossier</button>'+(demo?'':'<a class="small-btn" href="https://solscan.io/account/'+w.owner+'" target="_blank" rel="noopener noreferrer">'+icon('open')+' View on Solscan</a>')+'</div></div>';
+  for(const selector of ['#wallet-card-trigger','#wallet-inspect']){
+   $(selector).onclick=()=>{walletOpener=selector;inspect()};
+  }
   if(animate)reflowAnimation(card);
  }
  function inspect(){
   const r=register,w=current();if(!w)return;const demo=r.mode==='demo';
-  showDialog('wallet','WALLET FILE / '+(demo?'SPECIMEN':'PUBLIC RECORD'),'<h2 class="dialog-title" id="dialog-title">Wallet № '+pad(index+1)+'.</h2><div class="fact-box"><small>'+(demo?'Demonstration identifier':'Owner address')+'</small><p class="mono-value">'+escapeHTML(w.owner)+'</p></div><div class="token-grid"><div class="fact-box"><small>Token balance</small><p>'+escapeHTML(fullNumber(w.raw,r.decimals))+' '+escapeHTML(r.token)+'</p></div><div class="fact-box"><small>Share of supply</small><p>'+escapeHTML(percent(w.raw,r.total))+'</p></div></div><p class="dialog-intro">'+(demo?'This practice card uses a fictional balance. Load a public mint to see real top owners and open their addresses on Solscan.':'This rank aggregates all indexed token accounts by owner. An owner address can belong to a person, an exchange, a pool or another program. The balance is denominated in tokens.')+'</p><div class="dialog-tools">'+(demo?'<button id="wallet-open-source" class="btn primary">'+icon('link')+' Load a public mint</button>':'<a class="btn primary" href="https://solscan.io/account/'+w.owner+'" target="_blank" rel="noopener noreferrer">'+icon('open')+' View wallet on Solscan</a><a class="btn secondary" href="https://solscan.io/token/'+r.mint+'" target="_blank" rel="noopener noreferrer">View mint</a>')+'</div>');
+  const controls='<div class="wallet-nav wallet-dialog-nav"><button type="button" id="wallet-dialog-prev" class="icon-button" aria-label="Previous wallet"'+(r.rows.length<2?' disabled':'')+'>'+icon('left')+'</button><span class="label" aria-live="polite">'+pad(index+1)+' / '+pad(r.rows.length)+'</span><button type="button" id="wallet-dialog-next" class="icon-button" aria-label="Next wallet"'+(r.rows.length<2?' disabled':'')+'>'+icon('right')+'</button></div>';
+  const identity='<div class="fact-box"><small>'+(demo?'Demonstration identifier':'Owner address')+'</small><p class="mono-value">'+escapeHTML(w.owner)+'</p></div>';
+  const figures='<div class="token-grid"><div class="fact-box"><small>Token balance</small><p>'+escapeHTML(fullNumber(w.raw,r.decimals))+' '+escapeHTML(r.token)+'</p></div><div class="fact-box"><small>Share of supply</small><p>'+escapeHTML(percent(w.raw,r.total))+'</p></div></div>';
+  const note=demo?'This practice card uses a fictional balance. Load a public mint to see real top owners and open their addresses on Solscan.':'Balances are aggregated by owner. An owner address can belong to a person, an exchange, a pool or another program.';
+  const links=demo?'<button id="wallet-open-source" class="btn primary">'+icon('link')+' Load a public mint</button>':'<a class="btn primary" href="https://solscan.io/account/'+w.owner+'" target="_blank" rel="noopener noreferrer">'+icon('open')+' View wallet on Solscan</a><a class="btn secondary" href="https://solscan.io/token/'+r.mint+'" target="_blank" rel="noopener noreferrer">View mint</a>';
+  showDialog('wallet','WALLET FILE / '+(demo?'SPECIMEN':'PUBLIC RECORD'),'<div class="wallet-dialog-head"><h2 class="dialog-title" id="dialog-title">Wallet № '+pad(index+1)+'.</h2>'+controls+'</div><div class="wallet-dialog-slide"><div class="wallet-pass" aria-hidden="true">'+walletPass(w)+'</div><div>'+identity+figures+'</div></div><p class="dialog-intro">'+note+'</p><div class="dialog-tools">'+links+'</div>');
+  for(const [selector,direction] of [['#wallet-dialog-prev',-1],['#wallet-dialog-next',1]]){
+   $(selector).onclick=()=>turnWallet(direction,selector);
+  }
   if(demo)$('#wallet-open-source').onclick=sourceForm;
+ }
+ function turnWallet(direction,focus=''){
+  if(register.rows.length<2)return;
+  advance(direction);
+  inspect();
+  if(focus)$(focus).focus({preventScroll:true});
  }
  function advance(direction){if(!register.rows.length)return;index=(index+direction+register.rows.length)%register.rows.length;paint(true);schedule()}
  function schedule(){clearTimeout(timer);if(playing&&visible&&!document.hidden&&register.rows.length>1)timer=setTimeout(()=>{if(!modal.open&&!deck.matches(':hover')&&!deck.contains(document.activeElement))advance(1);else schedule()},6200)}
  function toggle(){playing=!playing;setPlay();schedule()}
  function setPlay(){const btn=$('#wallet-pause');btn.innerHTML=icon(playing?'pause':'play');btn.setAttribute('aria-label',(playing?'Pause':'Play')+' wallet slideshow');btn.title=btn.ariaLabel}
  $('#wallet-prev').onclick=()=>advance(-1);$('#wallet-next').onclick=()=>advance(1);$('#wallet-pause').onclick=toggle;
- let touchStart=null;
- deck.addEventListener('touchstart',e=>{touchStart=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});
- deck.addEventListener('touchend',e=>{if(!touchStart)return;const dx=e.changedTouches[0].clientX-touchStart[0],dy=e.changedTouches[0].clientY-touchStart[1];touchStart=null;if(Math.abs(dx)>60&&Math.abs(dx)>1.5*Math.abs(dy))advance(dx<0?1:-1)},{passive:true});
+ function bindWalletSwipe(el,move){
+  let touchStart=null;
+  el.addEventListener('touchstart',e=>{touchStart=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
+  el.addEventListener('touchcancel',()=>{touchStart=null});
+  el.addEventListener('touchend',e=>{
+   if(!touchStart)return;
+   const dx=e.changedTouches[0].clientX-touchStart[0],dy=e.changedTouches[0].clientY-touchStart[1];
+   touchStart=null;
+   if(Math.abs(dx)>60&&Math.abs(dx)>1.5*Math.abs(dy))move(dx<0?1:-1);
+  },{passive:true});
+ }
+ bindWalletSwipe(deck,advance);
+ bindWalletSwipe(content,direction=>{if(view==='wallet')turnWallet(direction)});
+ modal.addEventListener('keydown',e=>{
+  if(view!=='wallet'||!['ArrowLeft','ArrowRight'].includes(e.key)||e.altKey||e.ctrlKey||e.metaKey)return;
+  e.preventDefault();
+  const focus=e.target.id==='wallet-dialog-prev'||e.target.id==='wallet-dialog-next'?'#'+e.target.id:'';
+  turnWallet(e.key==='ArrowLeft'?-1:1,focus);
+ });
+ modal.addEventListener('close',()=>{
+  if(!walletOpener)return;
+  $(walletOpener)?.focus({preventScroll:true});
+  walletOpener='';
+ });
  function sourceForm(){
   showDialog('wallet-source','ON-CHAIN REGISTRY / DATA SOURCE','<h2 class="dialog-title" id="dialog-title">Load a public mint.</h2><p class="dialog-intro">Read the current top owners of a Solana token. A mint entered here opens a reference board for this visit.</p><form id="mint-form" class="form-panel"><label for="registry-mint">Solana mint address</label><input class="dialog-input" id="registry-mint" autocomplete="off" required spellcheck="false" placeholder="Paste a token mint"><p class="feedback" id="mint-feedback" role="status"></p><div class="dialog-tools"><button class="btn primary">'+icon('search')+' Load wallets</button>'+(activeMint?'<button type="button" class="btn secondary" id="restore-register">Restore '+(mintReady?'project mint':'specimen board')+'</button>':'')+'</div></form>');
   $('#registry-mint').value=activeMint;
@@ -71,11 +114,12 @@
    const rows=[...balances].map(([owner,raw])=>({owner,raw})).sort((a,b)=>a.raw===b.raw?(a.owner<b.owner?-1:1):a.raw>b.raw?-1:1).slice(0,20);
    if(seq!==request)return;
    activeMint=mint;index=0;loadedAt=Date.now();register={rows,total:BigInt(supply.value.amount),decimals:supply.value.decimals,mint,slot:snapshot.context.slot,mode:!rows.length?'empty':mint===config.mint?'live':'reference',token:mint===config.mint?config.ticker:'TOKENS'};paint(true);schedule();
+   if(view==='wallet'){if(rows.length)inspect();else closeModal()}
   }catch(e){if(seq!==request)return;const message=e.message.startsWith('This address')?e.message:'Could not retrieve the full owner register. The RPC may limit token scans. Retry or use an indexed RPC in the site configuration.';throw new Error(message)}finally{if(seq===request)loading=false}
  }
  async function refresh(){if(!activeMint||loading)return;$('#wallet-feed').textContent='Reading finalized holder accounts…';try{await load(activeMint)}catch(e){$('#wallet-feed').textContent=status()+' · Update unavailable. '+e.message}}
  $('#wallet-source').onclick=sourceForm;$('#wallet-refresh').onclick=refresh;
  new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible&&activeMint&&!loadedAt)refresh();schedule()}).observe(deck);
- document.addEventListener('visibilitychange',schedule);setInterval(()=>{if(visible&&!document.hidden&&activeMint&&Date.now()-loadedAt>=120000)refresh()},120000);
+ document.addEventListener('visibilitychange',schedule);setInterval(()=>{if(visible&&!document.hidden&&!modal.open&&activeMint&&Date.now()-loadedAt>=120000)refresh()},120000);
  setPlay();paint();
 })();

@@ -44,6 +44,8 @@ const addressOK = str => {
   return ((str.match(/^1*/)||[''])[0].length+byteCount)===32;
 };
 const mintReady = addressOK(config.mint);
+const xHandle = '@'+config.xHandle;
+const xProfile = 'https://x.com/'+encodeURIComponent(config.xHandle);
 const pumpURL = mintReady?'https://pump.fun/coin/'+config.mint:'';
 const purchase = () => mintReady?'<a class="btn primary" href="'+pumpURL+'" target="_blank" rel="noopener noreferrer">'+icon('coin')+' Buy on pump.fun</a>':'<button class="btn secondary" disabled>'+icon('lock')+' Buy · awaiting launch</button>';
 function announce(text){const el=$('#toast');el.textContent=text;clearTimeout(announce.timer);announce.timer=setTimeout(()=>el.textContent='',3400)}
@@ -180,7 +182,7 @@ function openFile(id,person=0){
  const sources='<div class="token-rule dossier-sources"><b>PRIMARY SOURCES</b><p>'+external(c.source,c.sourceName)+(p.source?' &nbsp; '+external(p.source,'Subject source'):'')+(c.amountSource?' &nbsp; '+external(c.amountSource,'Amount source'):'')+(photo?' &nbsp; <button class="source-link" data-act="credits">Photo credit</button>':'')+'</p></div>';
  const before=cases[(fileIndex+cases.length-1)%cases.length],after=cases[(fileIndex+1)%cases.length];
  const fileNav='<div class="next-case-links"><a class="small-btn" href="'+caseURL(before)+'">'+icon('left')+'<span>Previous case <b>'+escapeHTML(before.title)+'</b></span></a><a class="small-btn" href="'+caseURL(after)+'"><span>Next case <b>'+escapeHTML(after.title)+'</b></span>'+icon('right')+'</a></div>';
- const share='<a class="text-btn" href="'+tweetURL(c.title+' · '+c.amount+' '+c.metric.toLowerCase()+'. '+c.source+' #ScamArchive')+'" target="_blank" rel="noopener noreferrer">'+icon('x')+' Share case</a>';
+ const share='<div class="case-share-tools">'+external(xProfile,xHandle)+draftLink(caseCaption(c),'text-btn','Share case')+'</div>';
  showDialog('file','CASE FILE № '+c.id+' / '+c.category,'<div class="file-person-head"><h2 id="dialog-title">People &amp; parties</h2>'+arrows('subject',subjectIndex,c.people.length)+'</div><div class="subject-switcher" aria-label="Case subjects">'+list+'</div>'+card+sources+'<div class="dialog-foot"><a class="text-btn" href="case-files.html">'+icon('grid')+' Full index</a>'+share+'</div>'+fileNav);
 }
 function selectSubject(index, selector){
@@ -206,13 +208,25 @@ function openIndex(){
  }
  $('#index-query').oninput=list;$('#index-type').onchange=list;$('#index-order').onchange=list;list();
 }
-function tweetURL(text){return 'https://x.com/intent/post?'+new URLSearchParams({text})}
+function tweetURL(text){return 'https://x.com/intent/tweet?'+new URLSearchParams({text})}
+function draftLink(caption,style,label){
+ return '<a class="'+style+'" href="'+escapeHTML(tweetURL(caption))+'" target="_blank" rel="noopener noreferrer">'+icon('x')+' '+label+'</a>';
+}
+function xCaption(hook,link,tags){
+ const token=config.tokenName+' ('+config.ticker+')';
+ const contract=mintReady?config.mint:'TBA';
+ return hook+'\n'+new URL(link,config.siteUrl).href+'\n\n'+xHandle+' · '+token+'\nContract: '+contract+'\n#ScamArchive '+tags;
+}
+function caseCaption(c){
+ const tag={Fraud:'#CryptoFraud',Hack:'#CryptoHack',Enforcement:'#CryptoNews'}[c.category];
+ return xCaption(c.title+': '+c.subtitle+'. '+c.amount+' '+c.metric.toLowerCase()+'. Read the file:',caseURL(c),tag);
+}
 function openFuture(){
- showDialog('future','UNASSIGNED / NEXT CASE','<h2 class="dialog-title" id="dialog-title">Your space on the wall.</h2><p class="dialog-intro">There’s an empty pin for the next case and a blank polaroid for you. Claim the second one.</p><div class="token-rule"><b>Future case intake</b><p>A dated primary source, a figure above $500,000 and a clear account of who did what. New files enter the board after editorial review.</p></div><div class="dialog-tools">'+button('make-stamp','Make my polaroid','stamp','primary')+'<a class="btn secondary" target="_blank" rel="noopener noreferrer" href="'+tweetURL('Case lead for #ScamArchive\nCase: \nDate: \nAmount and what it measures: \nPrimary source: ')+'">'+icon('x')+' Draft a case lead</a></div>');
+ showDialog('future','UNASSIGNED / NEXT CASE','<h2 class="dialog-title" id="dialog-title">Your space on the wall.</h2><p class="dialog-intro">There’s an empty pin for the next case and a blank polaroid for you. Claim the second one.</p><div class="token-rule"><b>Future case intake</b><p>A dated primary source, a figure above $500,000 and a clear account of who did what. New files enter the board after editorial review.</p></div><div class="dialog-tools">'+button('make-stamp','Make my polaroid','stamp','primary')+'<a class="btn secondary" target="_blank" rel="noopener noreferrer" href="'+tweetURL(xCaption('Case lead\nCase: \nDate: \nAmount and what it measures: \nPrimary source: ','future-file.html','#Crypto'))+'">'+icon('x')+' Draft a case lead</a></div>');
 }
 function openToken(){
  const mint=mintReady?escapeHTML(config.mint):'Awaiting verified mint';
- showDialog('token','SOLANA / TOKEN DOSSIER','<h2 class="dialog-title" id="dialog-title">'+escapeHTML(config.ticker)+' on file.</h2><p class="dialog-intro">“Free the scam on the internet and in crypto.” The mammoth’s campaign slogan, printed on every imaginary membership card.</p><div class="token-grid"><div class="fact-box"><small>Solana mint</small><p class="mono-value">'+mint+'</p></div><div class="fact-box"><small>Declared developer wallet</small><p class="mono-value">'+(addressOK(config.developerWallet)?escapeHTML(config.developerWallet):'Disclosure pending')+'</p></div></div><div class="dialog-tools">'+purchase()+(mintReady?button('copy-mint','Copy mint','copy'):'')+'</div><div class="token-rule"><b>The dev’s lunch tab</b><p>The proposed launch policy allows the developer to sell from the disclosed wallet. Sale dates, amounts and transaction links belong in this file. The community runs the archive.</p></div><div class="token-rule"><b>Follow the wallets</b><p>Disclosed wallets and transaction histories can be inspected individually. Independent ownership and undisclosed allocations have yet to be verified.</p></div><div class="token-rule"><b>Burn ledger</b><p>'+(config.burnTransactions.length?config.burnTransactions.map(tx=>external('https://solscan.io/tx/'+encodeURIComponent(tx),'Burn receipt')).join(' · '):'No verified burns filed. Voluntary burns of lawfully held tokens appear here with a public transaction receipt.')+'</p></div><div class="token-rule"><b>Archive dispatches</b><p>'+(config.xProfile?external(config.xProfile,'Official project account on X'):'Official X account pending. Each published file includes a caption and primary source for sharing.')+'</p></div><div class="dialog-tools">'+button('badges','Holder badges','fingerprint')+button('draw','Daily diploma','book')+'</div>');
+ showDialog('token','SOLANA / TOKEN DOSSIER','<h2 class="dialog-title" id="dialog-title">'+escapeHTML(config.ticker)+' on file.</h2><p class="dialog-intro">“Free the scam on the internet and in crypto.” The mammoth’s campaign slogan, printed on every imaginary membership card.</p><div class="token-grid"><div class="fact-box"><small>Solana mint</small><p class="mono-value">'+mint+'</p></div><div class="fact-box"><small>Declared developer wallet</small><p class="mono-value">'+(addressOK(config.developerWallet)?escapeHTML(config.developerWallet):'Disclosure pending')+'</p></div></div><div class="dialog-tools">'+purchase()+(mintReady?button('copy-mint','Copy mint','copy'):'')+'</div><div class="token-rule"><b>The dev’s lunch tab</b><p>The proposed launch policy allows the developer to sell from the disclosed wallet. Sale dates, amounts and transaction links belong in this file. The community runs the archive.</p></div><div class="token-rule"><b>Follow the wallets</b><p>Disclosed wallets and transaction histories can be inspected individually. Independent ownership and undisclosed allocations have yet to be verified.</p></div><div class="token-rule"><b>Burn ledger</b><p>'+(config.burnTransactions.length?config.burnTransactions.map(tx=>external('https://solscan.io/tx/'+encodeURIComponent(tx),'Burn receipt')).join(' · '):'No verified burns filed. Voluntary burns of lawfully held tokens appear here with a public transaction receipt.')+'</p></div><div class="token-rule"><b>Archive dispatches</b><p>'+external(xProfile,xHandle)+'</p></div><div class="dialog-tools">'+button('badges','Holder badges','fingerprint')+button('draw','Daily diploma','book')+'</div>');
 }
 function openBank(){
  showDialog('bank','HIDDEN EXHIBIT / TEN TAPS','<h2 class="dialog-title" id="dialog-title">The mammoth delivers.</h2><div class="delivery-line"><img class="bank-actor" alt="The mammoth" src="'+asset('mammoth.webp')+'"><span>“I agreed to this myself.”</span></div><div class="bank-scene"><div class="bank-card"><div class="bank-front">MAMMOTH BANK</div><div class="bank-back"><div class="bank-stripe"></div><small>MAMMOTH BANK · EXHIBIT A</small><b>$SCAM CONTRACT</b><code>'+(mintReady?escapeHTML(config.mint):'UNISSUED / verified Solana mint pending')+'</code>'+purchase()+'</div></div></div><div class="dialog-foot"><p class="dialog-intro">Ten taps. One very voluntary mammoth.</p>'+button('token','Token dossier','coin')+'</div>');
@@ -365,7 +379,7 @@ async function saveAward(){
  downloadBlob(await pngBlob(c),'black-diploma-'+proof.serial+'.png');
 }
 const stampCanvas=$('#polaroid'),ctx=stampCanvas?.getContext('2d');
-let stampImage=null,stampBlob=null,revision=0,rawUrl=null,uploadSequence=0,stampPending=false,stampedAlias='The Mammoth',stampedAmount=500000;
+let stampImage=null,stampBlob=null,revision=0,rawUrl=null,uploadSequence=0,stampPending=false;
 function cropImage(ctx,img,x,y,w,h){const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight),sw=w/scale,sh=h/scale;ctx.drawImage(img,(img.naturalWidth-sw)/2,(img.naturalHeight-sh)/2,sw,sh,x,y,w,h)}
 async function imprint(formFeedback=false){
  const seq=++revision,alias=$('#alias').value.trim()||'Anonymous mammoth',amount=Number($('#amount').value);if(!Number.isSafeInteger(amount)||amount<0||amount>999999999999)return;
@@ -375,7 +389,7 @@ async function imprint(formFeedback=false){
  ctx.save();ctx.translate(325,331);ctx.rotate(-.12);ctx.strokeStyle='#b91f17';ctx.fillStyle='#b91f17';ctx.lineWidth=8;ctx.strokeRect(-169,-53,338,100);ctx.lineWidth=2;ctx.strokeRect(-177,-61,354,116);ctx.textAlign='center';ctx.font='bold 93px "Archive Head",Impact,sans-serif';ctx.fillText('SCAM',0,26);ctx.restore();
  ctx.fillStyle='#2b241b';ctx.font='bold 42px "Archive Head",sans-serif';ctx.fillText(alias,34,659,590);ctx.fillStyle='#9e231b';ctx.font='bold 30px "Archive Mono",monospace';ctx.fillText('$'+amount.toLocaleString('en-US'),36,707,580);
  ctx.fillStyle='#5c5347';ctx.font='17px "Archive Mono",monospace';ctx.fillText('PARODY EXHIBIT  /  FICTIONAL AMOUNT',36,750);ctx.fillText('THE SCAM ARCHIVE  ·  #SCAMARCHIVE',36,777);
- try{const blob=await pngBlob(stampCanvas);if(seq!==revision)return;stampBlob=blob;stampedAlias=alias;stampedAmount=amount;stampPending=false;if(formFeedback){$('#lab-message').textContent='Polaroid stamped. Your PNG and X caption are ready.';reflowAnimation(stampCanvas)}}catch{stampPending=false;$('#lab-message').textContent='The image could not be exported. Try a smaller photo.'}
+ try{const blob=await pngBlob(stampCanvas);if(seq!==revision)return;stampBlob=blob;stampPending=false;if(formFeedback){$('#lab-message').textContent='Polaroid stamped. Your PNG and X caption are ready.';reflowAnimation(stampCanvas)}}catch{stampPending=false;$('#lab-message').textContent='The image could not be exported. Try a smaller photo.'}
 }
 if(stampCanvas){
 $('#stamp-form').onsubmit=e=>{e.preventDefault();if(stampImage)imprint(true)};
@@ -387,12 +401,10 @@ $('#upload').onchange=async e=>{
 };
 Promise.all([loadImage(asset('mammoth.webp')),document.fonts.ready]).then(([img])=>{if(!stampImage){stampImage=img;imprint()}}).catch(()=>$('#lab-message').textContent='Choose a photo to start your polaroid.');
 $('#save-stamp').onclick=()=>{if(stampBlob&&!stampPending){downloadBlob(stampBlob,'scam-archive-polaroid.png');$('#lab-message').textContent='PNG saved.'}else $('#lab-message').textContent='Stamp a photo first.'};
-function stampCaption(){return 'Filed: '+stampedAlias+'. Fictional exhibit amount: $'+stampedAmount.toLocaleString('en-US')+'. Parody from The Scam Archive. #ScamArchive #SCAM'}
-$('#share-stamp').onclick=async()=>{
+$('#share-stamp').onclick=()=>{
  if(!stampBlob||stampPending){$('#lab-message').textContent='Stamp a photo first.';return}
- const file=new File([stampBlob],'scam-archive-polaroid.png',{type:'image/png'}),caption=stampCaption();
- if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],text:caption});$('#lab-message').textContent='Polaroid handed to the share sheet.';return}catch(e){if(e.name==='AbortError')return}}
- showDialog('share','STAMP LAB / X DISPATCH','<h2 class="dialog-title" id="dialog-title">Post your exhibit.</h2><p class="dialog-intro">Save the PNG, then attach it to the prepared X post. Your caption and hashtags travel with the draft.</p><div class="form-panel">'+escapeHTML(caption)+'</div><div class="dialog-tools">'+button('share-file','Save polaroid','download')+'<a class="btn primary" target="_blank" rel="noopener noreferrer" href="'+tweetURL(caption)+'">'+icon('x')+' Open X draft</a></div>');
+ const caption=xCaption('A face. A price tag. A red stamp. I filed a parody exhibit at The Scam Archive. Make yours in the Stamp Lab:','/','#StampLab #Crypto');
+ showDialog('share','STAMP LAB / X DISPATCH','<h2 class="dialog-title" id="dialog-title">Post your exhibit.</h2><p class="dialog-intro">Save the PNG, open the prefilled X draft, then attach the image before posting.</p><p class="form-panel share-caption">'+escapeHTML(caption)+'</p><div class="dialog-tools">'+button('share-file','Save PNG','download')+draftLink(caption,'btn primary','Open X draft')+'</div>');
 };
 }
 document.addEventListener('click',e=>{

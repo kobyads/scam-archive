@@ -5,7 +5,9 @@ const output = new URL('./dist/', import.meta.url);
 const script = name => readFileSync(new URL(name, output), 'utf8');
 const data = {window: {}};
 runInNewContext(script('cases.js'), data);
+runInNewContext(script('config.js'), data);
 const cases = data.window.ARCHIVE_CASES;
+const config = data.window.ARCHIVE_CONFIG;
 const home = readFileSync(new URL('./templates/home.html', import.meta.url), 'utf8');
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const slug = title => title.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -16,8 +18,9 @@ const nav = [
   ['holder-badges.html','Holder badges','holders']
 ];
 const links = [['daily-dossier.html','Daily dossier'],['future-file.html','Submit a lead'],['token.html','Token dossier'],['about.html','About']];
+const profile = (style, label) => `<a class="${style}" href="https://x.com/${encodeURIComponent(config.xHandle)}" target="_blank" rel="noopener noreferrer" aria-label="Follow @${esc(config.xHandle)} on X"><i data-icon="x"></i>${label}</a>`;
 const details = item => `<div class="index-row"><span class="yr">${item.year}</span><span><a href="${destination(item)}"><b>${esc(item.title)}</b></a><small>${esc(item.date)} · ${esc(item.category)}</small></span><span class="amount">${esc(item.amount)}<small>${esc(item.metric)}</small></span></div>`;
-function layout({url,title,description,group='',kind='',body,homePage=false}){
+function layout({url,title,description,group='',kind='',body,homePage=false,cover=''}){
   const active = item => group===item[2] || url===item[0];
   const href = (item, attributes='') => `<a href="${item[0]}"${active(item)?' class="nav-active" aria-current="'+(url===item[0]?'page':'location')+'"':''}${attributes}>${item[1]}</a>`;
   return `<!doctype html>
@@ -28,6 +31,12 @@ function layout({url,title,description,group='',kind='',body,homePage=false}){
 <meta name="theme-color" content="#121211">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
+${cover?`<meta property="og:type" content="article">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:image" content="${esc(new URL('assets/'+cover+'.webp',config.siteUrl))}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@${esc(config.xHandle)}">`:''}
 <link rel="icon" href="assets/mark.svg">
 <link rel="stylesheet" href="style.css">
 <link rel="preload" href="assets/head.woff" as="font" type="font/woff" crossorigin>
@@ -38,12 +47,12 @@ ${homePage?'<link rel="preload" as="image" href="assets/hero.webp">':''}
 <header class="mast" id="top"><div class="wrap navrow">
 <a class="brand" href="index.html" aria-label="The Scam Archive home"><span class="brand-mark" data-icon="fingerprint"></span><span>SCAM<span class="brand-light"> ARCHIVE</span></span></a>
 <nav aria-label="Main navigation" id="navigation">${nav.map(item=>href(item)).join('')}</nav>
-<div class="nav-actions"><a class="token-toggle" href="token.html"${url==='token.html'?' aria-current="page"':''}><i data-icon="coin"></i> <b data-ticker>$SCAM</b> TOKEN</a><button class="menu icon-button" id="menu" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation"><i data-icon="menu"></i></button></div>
+<div class="nav-actions"><a class="token-toggle" href="token.html"${url==='token.html'?' aria-current="page"':''}><i data-icon="coin"></i> <b data-ticker>$SCAM</b> TOKEN</a>${profile('icon-button social-link','')}<button class="menu icon-button" id="menu" aria-label="Open navigation" aria-expanded="false" aria-controls="navigation"><i data-icon="menu"></i></button></div>
 </div></header>
 <main id="main">${homePage?'':`<nav aria-label="Breadcrumb" class="crumb wrap"><a href="index.html">Archive</a>${kind==='file'||kind==='daily'?'<span aria-hidden="true">/</span><a href="case-files.html">Case files</a>':''}${kind==='draw'?'<span aria-hidden="true">/</span><a href="black-diploma.html">Black diploma</a>':''}<span aria-hidden="true">/</span><span aria-current="page">${esc(title.split(' — ')[0])}</span></nav>`}
 ${body}
 </main>
-<footer class="wrap footer"><a class="brand" href="index.html"><span class="brand-mark" data-icon="fingerprint"></span> SCAM ARCHIVE</a><p>Crypto case files &amp; on-chain satire.</p><div>${links.map(item=>`<a class="text-btn" href="${item[0]}">${item[1]}</a>`).join('')}</div></footer>
+<footer class="wrap footer"><a class="brand" href="index.html"><span class="brand-mark" data-icon="fingerprint"></span> SCAM ARCHIVE</a><p>Crypto case files &amp; on-chain satire.</p><div>${links.map(item=>`<a class="text-btn" href="${item[0]}">${item[1]}</a>`).join('')}${profile('text-btn social-link','@'+esc(config.xHandle))}</div></footer>
 <dialog id="modal" aria-labelledby="dialog-title"><div class="dialog-shell"><div class="dialog-top"><span class="kicker" id="dialog-label"></span><button class="icon-button" id="dialog-close" aria-label="Close dialog"><i data-icon="close"></i></button></div><div id="dialog-content"></div></div></dialog>
 <div role="status" aria-live="polite" id="toast"></div>
 <script src="config.js"></script><script src="cases.js"></script><script src="icons.js"></script><script src="app.js"></script><script src="wallets.js"></script>
@@ -91,7 +100,7 @@ for(const item of cases){
   const fallback = `<h2>People &amp; parties</h2><ul class="rule-list">${item.people.map(person=>`<li><strong>${esc(person.name)}</strong> · ${esc(person.role)}<p>${esc(person.note)}</p></li>`).join('')}</ul><a class="source-link" href="${esc(item.source)}">${esc(item.sourceName)}</a>`;
   write(destination(item),item.title, item.summary,wrap(hero+
     `<p class="file-summary">${esc(item.summary)}</p><div data-file-id="${item.id}">${panel('file',fallback)}</div>`
-  ),{group:'cases',kind:'file'});
+  ),{group:'cases',kind:'file',cover:covers[item.id-1]});
 }
 write('stamp-lab.html','Stamp Lab','Create a parody polaroid and export it as a PNG.',section('lab')+noscript,{group:'lab'});
 write('black-diploma.html','Black Diploma','Rotate the obsidian relic and inspect its six-page field guide.',section('diploma')+wrap(
