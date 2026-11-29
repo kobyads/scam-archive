@@ -33,9 +33,38 @@ const pumpURL = mintReady?'https://pump.fun/coin/'+config.mint:'';
 const purchase = () => mintReady?'<a class="btn primary" href="'+pumpURL+'" target="_blank" rel="noopener noreferrer">'+icon('coin')+' Buy on pump.fun</a>':'<button class="btn secondary" disabled>'+icon('lock')+' Buy · awaiting launch</button>';
 function announce(text){const el=$('#toast');el.textContent=text;clearTimeout(announce.timer);announce.timer=setTimeout(()=>el.textContent='',3400)}
 paintIcons();
-const wireItems=['FREE THE SCAM · INTERNET & CRYPTO','FOLLOW THE MONEY','DON’T BUY A LOT. ONLY TOO MUCH.','STAMP IT. FILE IT.','THE SCAM ARCHIVE'];
-const wirePart='<div class="wire-part">'+wireItems.map(x=>'<span>'+x+'</span>').join('')+'</div>';
-if($('#wire'))$('#wire').innerHTML=wirePart+wirePart;
+function initTicker(wire){
+ const viewport=wire.parentElement, strip=wire.firstElementChild, toggle=$('#wire-toggle');
+ function fitTicker(){
+  const width=strip.getBoundingClientRect().width;
+  if(!width)return;
+  // Add enough copies to cover the viewport even just before the loop wraps.
+  const strips=Math.ceil(viewport.clientWidth/width)+1;
+  while(wire.childElementCount<strips){
+   const duplicate=strip.cloneNode(true);
+   duplicate.setAttribute('aria-hidden','true');
+   wire.append(duplicate);
+  }
+  while(wire.childElementCount>strips)wire.lastElementChild.remove();
+  wire.style.setProperty('--wire-distance',-width+'px');
+  wire.style.setProperty('--wire-duration',width/76+'s');
+  wire.classList.add('wire-ready');
+ }
+ toggle.hidden=false;
+ toggle.onclick=()=>{
+  const paused=wire.classList.toggle('wire-paused');
+  const label=paused?'Play ticker':'Pause ticker';
+  toggle.setAttribute('aria-label',label);
+  toggle.title=label;
+  toggle.innerHTML=icon(paused?'play':'pause');
+ };
+ fitTicker();
+ const resize=new ResizeObserver(fitTicker);
+ resize.observe(viewport);
+ resize.observe(strip);
+}
+const wire=$('#wire');
+if(wire)initTicker(wire);
 $$('[data-ticker]').forEach(el=>el.textContent=config.ticker);
 $('#menu').onclick=()=>{const open=$('#navigation').classList.toggle('open');$('#menu').setAttribute('aria-expanded',open);$('#menu').setAttribute('aria-label',(open?'Close':'Open')+' navigation')};
 $$('#navigation a').forEach(a=>a.addEventListener('click',()=>{$('#navigation').classList.remove('open');$('#menu').setAttribute('aria-expanded','false')}));
@@ -94,6 +123,7 @@ function heroSlide(n,manual=false){
 function resetCycle(){clearTimeout(cycleTimer);if(board&&cycleOn&&heroInView&&!document.hidden&&!$('#modal').open)cycleTimer=setTimeout(()=>{if(!board.matches(':hover')&&!board.contains(document.activeElement))heroSlide(heroIndex+1);resetCycle()},13500)}
 function cycleButton(){$('#cycle').innerHTML=icon(cycleOn?'pause':'play');$('#cycle').title=($('#cycle').ariaLabel=cycleOn?'Pause rotation':'Resume rotation')}
 if(board){
+board.addEventListener('dragstart',event=>event.preventDefault());
 $('#cycle').onclick=()=>{cycleOn=!cycleOn;cycleButton();resetCycle()};
 $('#art-target').onclick=()=>{
  if(heroIndex===1)return location.assign(caseURL(daily()));
