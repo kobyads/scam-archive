@@ -224,21 +224,72 @@ function openBook(n=0){
  pageIndex=Math.max(0,Math.min(n,pages.length-1));const p=pages[pageIndex];
  showDialog('book','OBSIDIAN FIELD GUIDE / PAGE '+pad(pageIndex+1),' <h2 class="dialog-title" id="dialog-title">The Black Diploma.</h2><article class="paper-reading book-flip"><small>'+p.label+'</small><h3>'+p.title+'</h3>'+p.text.map(t=>'<p>'+t+'</p>').join('')+(p.caseId?'<p class="page-ref">Evidence: '+external(byId(p.caseId).source,byId(p.caseId).sourceName+', file '+p.caseId)+'</p>':'')+(p.foot?'<p class="page-ref">'+p.foot+'</p>':'')+(p.token?'<p class="page-ref mono-value">'+(mintReady?escapeHTML(config.mint):'Contract status / awaiting verified mint')+'</p>':'')+'</article>'+(p.draw?button('draw','Inspect the daily draw','info'):'')+(p.token?'<div class="dialog-tools">'+purchase()+button('token','Token dossier','coin')+'</div>':'')+'<div class="dialog-foot bookpage-nav"><button class="small-btn" data-act="page-prev" '+(pageIndex===0?'disabled':'')+'>'+icon('left')+' Previous page</button><span class="label">'+pad(pageIndex+1)+' / '+pad(pages.length)+'</span><button class="small-btn" data-act="page-next" '+(pageIndex===pages.length-1?'disabled':'')+'>Next page '+icon('right')+'</button></div>',false);
 }
-let angle=-16,vert=-5,drag=null,suppressBookClick=false,bookVisible=false,holdSpinUntil=0,lastFrame=0;
 const book=$('#book');
-function pose(){book.style.transform='rotateX('+vert+'deg) rotateY('+angle+'deg)'}
-if(book){
-new IntersectionObserver(list=>bookVisible=list[0].isIntersecting).observe(book);
-function spin(now){
- if(bookVisible&&!reduceMotion.matches&&!document.hidden&&!drag&&!modal.open&&now>holdSpinUntil){angle+=(Math.min(now-lastFrame,40))*0.012;pose()}
- lastFrame=now;requestAnimationFrame(spin)
-}
-requestAnimationFrame(spin);
-book.addEventListener('pointerdown',e=>{if(e.button!==0)return;drag={x:e.clientX,y:e.clientY,ang:angle,tilt:vert,moved:false};book.setPointerCapture(e.pointerId)});
-book.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;if(drag.moved){angle=drag.ang+dx*.85;vert=Math.max(-40,Math.min(40,drag.tilt-dy*.35));pose()}});
-function stopDrag(){if(!drag)return;suppressBookClick=drag.moved;drag=null;holdSpinUntil=performance.now()+1700}
-book.addEventListener('pointerup',stopDrag);book.addEventListener('pointercancel',stopDrag);book.onclick=()=>{if(!suppressBookClick)openBook();suppressBookClick=false};
-book.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openBook()}else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();angle+=e.key==='ArrowLeft'?-22:22;holdSpinUntil=performance.now()+2000;pose()}};
+if(book)initializeDiploma(book);
+
+function initializeDiploma(book){
+ let angle=-16, tilt=-5, drag=null, visible=false, holdSpinUntil=0, lastFrame=0;
+ function pose(){
+  book.style.transform='rotateX('+tilt+'deg) rotateY('+angle+'deg)';
+ }
+ function rotate(step){
+  angle+=step;
+  holdSpinUntil=performance.now()+2000;
+  pose();
+ }
+ function spin(now){
+  if(visible&&!reduceMotion.matches&&!document.hidden&&!drag&&!modal.open&&now>holdSpinUntil){
+   angle+=Math.min(now-lastFrame,40)*0.012;
+   pose();
+  }
+  lastFrame=now;
+  requestAnimationFrame(spin);
+ }
+ function bindDrag(control,activate){
+  let suppressClick=false;
+  control.addEventListener('pointerdown',event=>{
+   if(event.button!==0||drag)return;
+   suppressClick=false;
+   drag={pointer:event.pointerId,x:event.clientX,y:event.clientY,angle,tilt,moved:false};
+   control.setPointerCapture(event.pointerId);
+  });
+  control.addEventListener('pointermove',event=>{
+   if(drag?.pointer!==event.pointerId)return;
+   const dx=event.clientX-drag.x, dy=event.clientY-drag.y;
+   if(!drag.moved&&Math.abs(dx)+Math.abs(dy)<=4)return;
+   drag.moved=true;
+   angle=drag.angle+dx*.85;
+   tilt=Math.max(-40,Math.min(40,drag.tilt-dy*.35));
+   pose();
+  });
+  function stopDrag(event){
+   if(drag?.pointer!==event.pointerId)return;
+   suppressClick=drag.moved;
+   drag=null;
+   holdSpinUntil=performance.now()+1700;
+  }
+  control.addEventListener('pointerup',stopDrag);
+  control.addEventListener('pointercancel',stopDrag);
+  control.addEventListener('lostpointercapture',stopDrag);
+  control.onclick=event=>{
+   if(!suppressClick||event.detail===0)activate();
+   suppressClick=false;
+  };
+ }
+ new IntersectionObserver(entries=>{visible=entries[0].isIntersecting}).observe(book);
+ requestAnimationFrame(spin);
+ bindDrag(book,()=>openBook());
+ bindDrag($('#rotate-diploma'),()=>rotate(45));
+ $('#inspect-diploma').onclick=()=>openBook();
+ book.onkeydown=event=>{
+  if(event.key==='Enter'||event.key===' '){
+   event.preventDefault();
+   openBook();
+  }else if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+   event.preventDefault();
+   rotate(event.key==='ArrowLeft'?-22:22);
+  }
+ };
 }
 function tier(balance,decimals=0){return balance<=0n?'Unfiled visitor':balance<100000n*10n**BigInt(decimals)?'Voluntary Mammoth':'Scammer-Verified'}
 function openBadges(){
