@@ -8,7 +8,7 @@ const asset = name => assets[name] || 'assets/' + name;
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const artFiles = ['ftx','onecoin','bybit','stake','binance','bitconnect','terra','celsius','bitfinex','ronin','quadriga','safemoon','hyperfund','btcst','mtgox'];
 const portraits = {'Sam Bankman-Fried':'sam-bankman-fried','Ruja Ignatova':'ruja-ignatova','Changpeng Zhao':'changpeng-zhao','Alex Mashinsky':'alex-mashinsky'};
-const coverFile = c => artFiles[Number(c.id)-1];
+const coverFile = c => artFiles[Number(c.id)-1] || 'hero';
 const archiveArt = c => asset(coverFile(c)+'.webp');
 // Coordinates are percentages of each source image at the midpoint of the eyes.
 const stampEyes = {
@@ -27,7 +27,11 @@ function stampPosition(image){
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const pad = num => String(num).padStart(2,'0');
 const byId = id => cases.find(c=>c.id===id);
-const caseURL = c => 'case-' + c.title.toLowerCase().replaceAll(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') + '.html';
+function navigate(href) {
+ window.recordArchiveNavigation?.(href);
+ location.assign(href);
+}
+const caseURL = c => 'case-' + (c.slug || c.title.toLowerCase().replaceAll(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')) + '.html';
 const pageLinks = {token:'token.html',index:'case-files.html',draw:'daily-draw.html',badges:'holder-badges.html',future:'future-file.html',about:'about.html','make-stamp':'stamp-lab.html'};
 const reflowAnimation = (el,cls='fade-content') => {if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)};
 const button = (act,label,ico,variant='secondary') => {
@@ -75,28 +79,37 @@ if(wire)initTicker(wire);
 $$('[data-ticker]').forEach(el=>el.textContent=config.ticker);
 $('#menu').onclick=()=>{const open=$('#navigation').classList.toggle('open');$('#menu').setAttribute('aria-expanded',open);$('#menu').setAttribute('aria-label',(open?'Close':'Open')+' navigation')};
 $$('#navigation a').forEach(a=>a.addEventListener('click',()=>{$('#navigation').classList.remove('open');$('#menu').setAttribute('aria-expanded','false')}));
+const featuredCases = cases.filter(item => item.featured !== false);
 let startCard=0;
 function visibleCases(){return matchMedia('(max-width:560px)').matches?1:matchMedia('(max-width:760px)').matches?2:3}
 function renderCards(animate=false){
   const n=visibleCases(), track=$('#card-track');
-  track.innerHTML=Array.from({length:n},(_,i)=>cases[(startCard+i)%cases.length]).map(c=>{
+  if (!featuredCases.length) {
+    track.textContent='No featured cases.';
+    $('#range').textContent='0 files';
+    $('#count').textContent=0;
+    $('#case-prev').disabled=$('#case-next').disabled=true;
+    return;
+  }
+  track.innerHTML=Array.from({length:n},(_,i)=>featuredCases[(startCard+i)%featuredCases.length]).map(c=>{
     const stamp=({'Fraud':'SCAM','Enforcement':'GUILTY','Hack':'HACKED'})[c.category] || 'ON FILE';
-    return '<a class="case-card" href="'+caseURL(c)+'"  aria-label="Open '+escapeHTML(c.title)+' case file"><span class="card-photo"'+stampPosition(coverFile(c))+'><img loading="lazy" alt="Editorial case illustration for '+escapeHTML(c.title)+'" src="'+archiveArt(c)+'"><span class="filetag">FILE <b>№ '+c.id+'</b></span><span class="stampprint">'+(c.id==='002'?'CHARGED':c.id==='005'?'CASE FILE':stamp)+'</span></span><span class="cardbody"><span class="card-meta"><span class="type">'+c.category+'</span><span>'+c.date+'</span></span><b class="card-title">'+escapeHTML(c.title)+'</b><span class="card-amount"><b>'+c.amount+'</b> '+escapeHTML(c.metric)+'</span></span></a>';
+    return '<a class="case-card" href="'+caseURL(c)+'"  aria-label="Open '+escapeHTML(c.title)+' case file"><span class="card-photo"'+stampPosition(coverFile(c))+'><img loading="lazy" alt="Editorial case illustration for '+escapeHTML(c.title)+'" src="'+archiveArt(c)+'"><span class="filetag">FILE <b>№ '+c.id+'</b></span><span class="stampprint">'+(c.id==='002'?'CHARGED':c.id==='005'?'CASE FILE':stamp)+'</span></span><span class="cardbody"><span class="card-meta"><span class="type">'+escapeHTML(c.category)+'</span><span>'+escapeHTML(c.date)+'</span></span><b class="card-title">'+escapeHTML(c.title)+'</b><span class="card-amount"><b>'+escapeHTML(c.amount)+'</b> '+escapeHTML(c.metric)+'</span></span></a>';
   }).join('');
-  $('#range').textContent='FILE '+pad(startCard+1)+' / '+pad(cases.length);
-  $('.rail-mark').style.setProperty('--progress',((startCard+1)/cases.length*100)+'%');
-  $('#count').textContent=cases.length;
+  $('#range').textContent='FILE '+pad(startCard+1)+' / '+pad(featuredCases.length);
+  $('.rail-mark').style.setProperty('--progress',((startCard+1)/featuredCases.length*100)+'%');
+  $('#count').textContent=featuredCases.length;
   if(animate)reflowAnimation(track);
 }
-function moveCards(n){startCard=(startCard+n+cases.length)%cases.length;renderCards(true)}
+function moveCards(n){startCard=(startCard+n+featuredCases.length)%featuredCases.length;renderCards(true)}
 if($('#card-track')){
  $('#case-prev').onclick=()=>moveCards(-visibleCases());$('#case-next').onclick=()=>moveCards(visibleCases());
  for(const bp of [560,760])matchMedia('(max-width:'+bp+'px)').addEventListener('change',()=>renderCards());
  renderCards();
 }
-function daily(){return cases[Math.floor(Date.now()/86400000)%cases.length]}
+function daily(){return featuredCases[Math.floor(Date.now()/86400000)%featuredCases.length]}
 function updateDaily(){
  const c=daily(), teaser=$('#daily-title'), feature=$('#daily-page');
+ if(!c){if(teaser)teaser.textContent='Browse the case archive';return}
  if(teaser)teaser.textContent=c.title+' / '+c.subtitle;
  if(feature){
   const date=new Date().toISOString().slice(0,10);
@@ -108,7 +121,8 @@ let heroIndex=0,cycleOn=!reduceMotion.matches,cycleTimer,heroInView=true,mammoth
 const board=$('#board'), heroImages=['hero.webp',null,'diploma.webp'];
 function heroSlide(n,manual=false){
  heroIndex=(n+3)%3;
- const d=daily();
+ if(heroIndex===1 && !featuredCases.length)heroIndex=2;
+ const d=daily() || {title:"",subtitle:"",amount:"",metric:"",id:""};
  const slides=[
   {title:['THE SCAM','ARCHIVE.'],label:'ON-CHAIN INVESTIGATIONS',deck:'Crypto’s most notorious cases, pinned to one wall.<br>Follow the money. Stamp the evidence.',caption:'EXHIBIT A &nbsp;/&nbsp; THE MAMMOTH',primary:['folder','Explore case files'],secondary:['stamp','Stamp a face'],alt:'Mammoth polaroid with a SCAM stamp, red yarn and a redacted bank card.'},
   {title:['DAILY','DOSSIER.'],label:'TODAY’S FEATURED FILE',deck:escapeHTML(d.title)+' / '+escapeHTML(d.subtitle)+'.<br>'+escapeHTML(d.amount)+' · '+escapeHTML(d.metric)+'.',caption:'EXHIBIT B &nbsp;/&nbsp; FILE '+d.id,primary:['folder','Read today’s file'],secondary:['grid','Full index'],alt:'Editorial illustration for '+d.title},
@@ -133,8 +147,8 @@ if(board){
 board.addEventListener('dragstart',event=>event.preventDefault());
 $('#cycle').onclick=()=>{cycleOn=!cycleOn;cycleButton();resetCycle()};
 $('#art-target').onclick=()=>{
- if(heroIndex===1)return location.assign(caseURL(daily()));
- if(heroIndex===2)return location.assign('black-diploma.html');
+ if(heroIndex===1)return navigate(caseURL(daily()));
+ if(heroIndex===2)return navigate('black-diploma.html');
  mammothClicks++;resetCycle();clearTimeout(mammothIdle);
  if(mammothClicks>=10){mammothClicks=0;$('#mammoth-line').textContent='';openBank();return}
  $('#mammoth-line').textContent=mammothClicks+' / 10'+(mammothClicks>=7?' · Getting the card…':' · Exhibit disturbed');
@@ -170,7 +184,7 @@ function arrows(label,pos,len){return '<div class="mini-nav"><button class="icon
 function openFile(id,person=0){
  fileIndex=cases.findIndex(c=>c.id===id);if(fileIndex<0)return;
  const c=cases[fileIndex];subjectIndex=(person+c.people.length)%c.people.length;
- const p=c.people[subjectIndex],photo=portraits[p.name];
+ const p=c.people[subjectIndex],photo=Object.hasOwn(portraits,p.name)?portraits[p.name]:undefined;
  const img=photo?asset('people/'+photo+'.webp'):asset('bybit.webp');
  const alt=photo?'Photograph of '+p.name:'Editorial illustration of an anonymous figure seen from behind';
  const visual='<img src="'+img+'" alt="'+escapeHTML(alt)+'">';
@@ -192,16 +206,16 @@ function selectSubject(index, selector){
 function nextSubject(delta){
  selectSubject(subjectIndex+delta,'[data-act="subject-'+(delta>0?'next':'prev')+'"]');
 }
-let filters={query:'',category:'All types',order:'Timeline'};
+let filters={query:'',category:'All types',order:window.ARCHIVE_MANAGED?'Editorial order':'Timeline'};
 function openIndex(){
- showDialog('index','ARCHIVE DIRECTORY / '+cases.length+' FILES','<div class="index-tools"><input class="dialog-input" id="index-query" placeholder="Search case or person…" aria-label="Search case or person"><select class="dialog-select" id="index-type" aria-label="Case category"><option>All types</option><option>Fraud</option><option>Hack</option><option>Enforcement</option></select><select class="dialog-select" id="index-order" aria-label="Sort order"><option>Timeline</option><option>Newest first</option><option>File number</option></select></div><div class="index-list" id="index-list"></div><div class="index-count" id="index-count" aria-live="polite"></div>');
+ showDialog('index','ARCHIVE DIRECTORY / '+cases.length+' FILES','<div class="index-tools"><input class="dialog-input" id="index-query" placeholder="Search case or person…" aria-label="Search case or person"><select class="dialog-select" id="index-type" aria-label="Case category"><option>All types</option><option>Fraud</option><option>Hack</option><option>Enforcement</option></select><select class="dialog-select" id="index-order" aria-label="Sort order">'+(window.ARCHIVE_MANAGED ? '<option>Editorial order</option>' : '')+'<option>Timeline</option><option>Newest first</option><option>File number</option></select></div><div class="index-list" id="index-list"></div><div class="index-count" id="index-count" aria-live="polite"></div>');
  $('#index-query').value=filters.query;$('#index-type').value=filters.category;$('#index-order').value=filters.order;
  function list(){
  filters={query:$('#index-query').value,category:$('#index-type').value,order:$('#index-order').value};
  const q=filters.query.trim().toLowerCase();
  const matches=cases.filter(c=>(filters.category==='All types'||c.category===filters.category)&&[c.title,c.subtitle,c.year,c.category,...c.people.map(p=>p.name)].join(' ').toLowerCase().includes(q));
- if(filters.order!=='File number')matches.sort((a,b)=>a.sortDate.localeCompare(b.sortDate)*(filters.order==='Timeline'?1:-1));
- $('#index-list').innerHTML=matches.length?matches.map(c=>'<a class="index-row" href="'+caseURL(c)+'"><span class="yr">'+c.year+'</span><img class="index-thumb" loading="lazy" src="'+archiveArt(c)+'" alt=""><span class="index-record"><b>'+escapeHTML(c.title)+'</b><span>'+escapeHTML(c.subtitle)+'</span><small>'+escapeHTML(c.date)+' · '+c.category+'</small></span><span class="amount">'+c.amount+'<small>'+escapeHTML(c.metric)+'</small></span></a>').join(''):'<p class="no-result">No matching file. Try a shorter name or another case type.</p>';
+ if(filters.order==='Timeline'||filters.order==='Newest first')matches.sort((a,b)=>a.sortDate.localeCompare(b.sortDate)*(filters.order==='Timeline'?1:-1));
+ $('#index-list').innerHTML=matches.length?matches.map(c=>'<a class="index-row" href="'+caseURL(c)+'"><span class="yr">'+c.year+'</span><img class="index-thumb" loading="lazy" src="'+archiveArt(c)+'" alt=""><span class="index-record"><b>'+escapeHTML(c.title)+'</b><span>'+escapeHTML(c.subtitle)+'</span><small>'+escapeHTML(c.date)+' · '+escapeHTML(c.category)+'</small></span><span class="amount">'+escapeHTML(c.amount)+'<small>'+escapeHTML(c.metric)+'</small></span></a>').join(''):'<p class="no-result">No matching file. Try a shorter name or another case type.</p>';
  $('#index-count').textContent=matches.length+' of '+cases.length+' selected cases';
  }
  $('#index-query').oninput=list;$('#index-type').onchange=list;$('#index-order').onchange=list;list();
@@ -403,7 +417,7 @@ document.addEventListener('click',e=>{
  const actions={
   token:openToken,index:openIndex,book:()=>openBook(),draw:openDraw,badges:openBadges,future:openFuture,about:openAbout,credits:openCredits,
   'subject-prev':()=>nextSubject(-1),'subject-next':()=>nextSubject(1),
-  'page-prev':()=>openBook(pageIndex-1),'page-next':()=>openBook(pageIndex+1),'book-rules':()=>location.assign('black-diploma.html#page-5'),
+  'page-prev':()=>openBook(pageIndex-1),'page-next':()=>openBook(pageIndex+1),'book-rules':()=>navigate('black-diploma.html#page-5'),
   'copy-mint':async()=>{try{await navigator.clipboard.writeText(config.mint);control.textContent='Copied'}catch{control.textContent='Select the mint above to copy'}},
   'share-file':()=>downloadBlob(stampBlob,'scam-archive-polaroid.png'),'download-award':()=>saveAward().catch(()=>announce('The diploma could not be saved. Try again.'))
  };actions[control.dataset.act]?.();

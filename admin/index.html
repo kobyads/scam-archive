@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Редакция · Scam Archive</title>
+  <link rel="stylesheet" href="editor.css">
+  <script src="editor.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Редакция Scam Archive</h1>
+    <a href="/">Открыть сайт</a>
+  </header>
+  <nav aria-label="Разделы">
+    <button type="button" data-panel="articles" aria-pressed="true">Статьи</button>
+    <button type="button" data-panel="wallets" aria-pressed="false">Топ кошельков</button>
+    <button type="button" data-panel="analytics" aria-pressed="false">Аналитика</button>
+  </nav>
+  <p id="notice" role="status" aria-live="polite"></p>
+  <main>
+    <section id="articles">
+      <div class="toolbar">
+        <h2>Статьи</h2>
+        <label>Статус <select id="filter">
+          <option value="">Все</option><option value="draft">Черновики</option>
+          <option value="scheduled">Запланированные</option><option value="published">Опубликованные</option>
+        </select></label>
+        <button id="new-article" type="button">Новая статья</button>
+      </div>
+      <div class="columns">
+        <ul id="article-list" aria-label="Список статей"></ul>
+        <form id="article-form" hidden>
+          <h3 id="article-heading"></h3>
+          <a id="article-preview" hidden>Открыть на сайте</a>
+          <div id="article-fields" class="fields"></div>
+          <fieldset>
+            <legend>Фигуранты и организации</legend>
+            <div id="people"></div>
+            <button id="add-person" type="button">Добавить фигуранта</button>
+          </fieldset>
+          <fieldset class="fields">
+            <legend>Публикация и размещение</legend>
+            <label>Статус <select name="status">
+              <option value="draft">Черновик</option><option value="scheduled">Запланирована</option>
+              <option value="published">Опубликована</option>
+            </select></label>
+            <label id="time-field" hidden>Время публикации (локальное время браузера)
+              <input name="publishAt" type="datetime-local">
+            </label>
+            <label>Позиция в каталоге и подборке <input name="position" type="number" step="1" required>
+              <small>Меньшие числа показываются первыми.</small>
+            </label>
+            <label class="check"><input name="featured" type="checkbox"> На главной и в подборке «Досье дня»</label>
+          </fieldset>
+          <button class="primary" type="submit">Сохранить статью</button>
+        </form>
+      </div>
+    </section>
+    <section id="wallets" hidden>
+      <h2>Топ кошельков</h2>
+      <form id="wallet-form">
+        <label class="check"><input name="useDefault" type="checkbox"> Использовать mint из конфигурации сайта</label>
+        <label>Mint Solana <input name="mint" spellcheck="false" autocomplete="off">
+          <small>Пустое поле при выключенной настройке выше включает демонстрационный режим.</small>
+        </label>
+        <label>Количество кошельков <input name="limit" type="number" min="1" max="100" required></label>
+        <label>Исключённые адреса владельцев <textarea name="excluded" rows="5" spellcheck="false"></textarea>
+          <small>Один адрес на строку. Исключения применяются к основному mint топа.</small>
+        </label>
+        <button class="primary" type="submit">Сохранить настройки</button>
+      </form>
+    </section>
+    <section id="analytics" hidden>
+      <div class="toolbar"><h2>Аналитика</h2><button id="refresh" type="button">Обновить</button></div>
+      <p>Последние 30 дней по UTC. Визиты считаются по вкладкам после 30 минут бездействия.</p>
+      <div id="metrics" class="metrics"></div>
+      <h3>Динамика по дням</h3>
+      <div id="trend" class="table"></div>
+      <h3>Страницы и ссылки</h3>
+      <label>Тип события <select id="event-filter">
+        <option value="view">Просмотры страниц</option><option value="visit">Входы на сайт</option>
+        <option value="internal">Переходы внутри сайта</option><option value="external">Клики по внешним ссылкам</option>
+      </select></label>
+      <div id="breakdown" class="table"></div>
+    </section>
+  </main>
+</body>
+</html>
