@@ -34,7 +34,7 @@ const purchase = () => mintReady?'<a class="btn primary" href="'+pumpURL+'" targ
 function announce(text){const el=$('#toast');el.textContent=text;clearTimeout(announce.timer);announce.timer=setTimeout(()=>el.textContent='',3400)}
 paintIcons();
 function initTicker(wire){
- const viewport=wire.parentElement, strip=wire.firstElementChild, toggle=$('#wire-toggle');
+ const viewport=wire.parentElement, strip=wire.firstElementChild;
  function fitTicker(){
   const width=strip.getBoundingClientRect().width;
   if(!width)return;
@@ -50,14 +50,6 @@ function initTicker(wire){
   wire.style.setProperty('--wire-duration',width/76+'s');
   wire.classList.add('wire-ready');
  }
- toggle.hidden=false;
- toggle.onclick=()=>{
-  const paused=wire.classList.toggle('wire-paused');
-  const label=paused?'Play ticker':'Pause ticker';
-  toggle.setAttribute('aria-label',label);
-  toggle.title=label;
-  toggle.innerHTML=icon(paused?'play':'pause');
- };
  fitTicker();
  const resize=new ResizeObserver(fitTicker);
  resize.observe(viewport);
