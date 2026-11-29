@@ -1,9 +1,9 @@
 import {createServer} from 'node:http';
-import {createHash, timingSafeEqual} from 'node:crypto';
 import {mkdirSync, readdirSync, readFileSync} from 'node:fs';
 import {resolve, dirname, extname} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {renderPages, output} from './build-pages.mjs';
+import {adminAuth} from './admin/auth.mjs';
 import {articleFrom, seedArticles, walletSettings} from './admin/model.mjs';
 
 const {ADMIN_PASSWORD, ADMIN_USER = 'admin', PORT = '8000', BIND_HOST = '127.0.0.1'} = process.env;
@@ -67,11 +67,13 @@ const staticFiles = new Set(readdirSync(output, {recursive: true}).filter(name =
 ));
 const types = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff': 'font/woff', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8'};
-const adminFiles = new Map(['index.html', 'editor.js', 'editor.css'].map(name =>
+const adminFiles = new Map(['index.html', 'editor.js', 'editor.css', 'login.html', 'login.js'].map(name =>
   [name === 'index.html' ? '/admin/' : '/admin/' + name, {name, body: readFileSync(new URL('./admin/' + name, import.meta.url))}]
 ));
-const digest = value => createHash('sha256').update(value).digest();
-const credentials = digest('Basic ' + Buffer.from(ADMIN_USER + ':' + ADMIN_PASSWORD).toString('base64'));
+const auth = adminAuth(ADMIN_USER, ADMIN_PASSWORD, process.env.ADMIN_COOKIE_SECURE === '1');
+const editorRequest = req => req.headers['x-archive-editor'] === '1' &&
+  req.headers['sec-fetch-site'] !== 'cross-site' && req.headers['content-type'] === 'application/json';
+const loginAssets = new Set(['/admin/login.js', '/admin/editor.css']);
 
 function send(res, code, type, body) {
   res.writeHead(code, {'Content-Type': type});
@@ -131,9 +133,25 @@ const server = createServer(async (req, res) => {
     }
     if (pathname?.startsWith('/admin/')) {
       res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
-      if (!timingSafeEqual(digest(req.headers.authorization || ''), credentials)) {
-        res.setHeader('WWW-Authenticate', 'Basic realm="Scam Archive", charset="UTF-8"');
-        return json(res, 401, {error: 'Authentication required.'});
+      if (req.method === 'POST' && pathname === '/admin/session') {
+        if (!editorRequest(req)) return json(res, 403, {error: 'Недопустимый запрос входа.'});
+        const payload = await input(req, 8192);
+        const code = auth.login(req, res, payload);
+        if (code === 200) return json(res, 200, {ok: true});
+        return json(res, code, {error: code === 429
+          ? 'Слишком много попыток. Попробуйте через минуту.'
+          : 'Неверный логин или пароль.'});
+      }
+      if (req.method === 'POST' && pathname === '/admin/logout') {
+        if (!editorRequest(req)) return json(res, 403, {error: 'Недопустимый запрос выхода.'});
+        auth.logout(req, res);
+        return json(res, 200, {ok: true});
+      }
+      if (!auth.authenticated(req) && !loginAssets.has(pathname)) {
+        if (req.method === 'GET' && pathname === '/admin/') {
+          return send(res, 200, types['.html'], adminFiles.get('/admin/login.html').body);
+        }
+        return json(res, 401, {error: 'Сессия завершена. Войдите снова.'});
       }
       if (req.method === 'GET' && adminFiles.has(pathname)) {
         const file = adminFiles.get(pathname);
@@ -145,8 +163,7 @@ const server = createServer(async (req, res) => {
         return json(res, 200, {start, totals: totals.all(start), trend: trend.all(start), rows: report.all(start)});
       }
       if (req.method === 'POST' && ['/admin/articles', '/admin/wallets'].includes(pathname)) {
-        if (req.headers['x-archive-editor'] !== '1' || req.headers['sec-fetch-site'] === 'cross-site' ||
-            req.headers['content-type'] !== 'application/json') return json(res, 403, {error: 'Same-origin editor request required.'});
+        if (!editorRequest(req)) return json(res, 403, {error: 'Same-origin editor request required.'});
         const payload = await input(req, 512 * 1024);
         const {version, ...state} = editor();
         if (payload.version !== version) return json(res, 409, {error: 'Content changed. Reload the editor before saving.'});

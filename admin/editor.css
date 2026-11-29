@@ -31,3 +31,5 @@ table{border-collapse:collapse;width:100%}
 th,td{text-align:left;padding:8px;border-bottom:1px solid #47413d;overflow-wrap:anywhere}
 [hidden]{display:none!important}
 @media(max-width:650px){body{padding:14px}.columns,.fields{grid-template-columns:1fr}}
+.login-page{min-height:100dvh;display:grid;place-items:center}
+.login-card{width:min(100%,420px);padding:24px;background:#1c1b1a;border:1px solid #47413d;border-radius:12px}

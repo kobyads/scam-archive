@@ -31,7 +31,7 @@ printf 'Admin password: %s\n' "$ADMIN_PASSWORD"
 node server.mjs
 ```
 
-Open <http://localhost:8000/admin/> and sign in as `admin`. Keep the generated password in a password manager for future restarts. Set `ADMIN_USER` to use a different username. Serve the production site through HTTPS with a reverse proxy. The default bind is `127.0.0.1:8000`. Set `BIND_HOST` and `PORT` if the deployment requires different values.
+Open <http://localhost:8000/admin/> and sign in as `admin`. Keep the generated password in a password manager for future restarts. Set `ADMIN_USER` to use a different username. Sessions expire after 8 hours or when the server restarts. Serve the production site through HTTPS with a reverse proxy and set `ADMIN_COOKIE_SECURE=1` for HTTPS-only admin cookies. The default bind is `127.0.0.1:8000`. Set `BIND_HOST` and `PORT` if the deployment requires different values.
 
 Mount a persistent volume for `data/`, or point `ARCHIVE_DB` to a persistent SQLite file. Back up the database using SQLite's backup facilities. The first run imports the original public articles. Existing article URLs remain stable after title edits. A due scheduled article becomes public on the next site or editor request. Moving an article to draft removes it from the public site. The editorial position controls the managed catalog and featured carousel. The featured flag includes a case on the home page and in the daily dossier rotation.
 

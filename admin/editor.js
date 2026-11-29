@@ -29,6 +29,7 @@ async function api(path, data) {
     method: 'POST', headers: {'Content-Type': 'application/json', 'X-Archive-Editor': '1'},
     body: JSON.stringify({...data, version: state.version})
   });
+  if (response.status === 401) location.replace('/admin/');
   const result = await response.json();
   if (!response.ok) throw new Error(result.error);
   return result;
@@ -211,6 +212,17 @@ for (const button of document.querySelectorAll('[data-panel]')) {
     if (button.dataset.panel === 'analytics') refresh();
   };
 }
+$('#logout').onclick = async () => {
+  try {
+    const response = await fetch('/admin/logout', {
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-Archive-Editor': '1'}, body: '{}'
+    });
+    if (!response.ok) throw new Error();
+    location.replace('/admin/');
+  } catch {
+    notice('Не удалось выйти. Попробуйте ещё раз.');
+  }
+};
 $('#refresh').onclick = refresh;
 $('#event-filter').onchange = breakdown;
 $('#add-person').onclick = () => addPerson();
