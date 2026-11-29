@@ -8,7 +8,22 @@ const asset = name => assets[name] || 'assets/' + name;
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const artFiles = ['ftx','onecoin','bybit','stake','binance','bitconnect','terra','celsius','bitfinex','ronin','quadriga','safemoon','hyperfund','btcst','mtgox'];
 const portraits = {'Sam Bankman-Fried':'sam-bankman-fried','Ruja Ignatova':'ruja-ignatova','Changpeng Zhao':'changpeng-zhao','Alex Mashinsky':'alex-mashinsky'};
-const archiveArt = c => asset(artFiles[Number(c.id)-1]+'.webp');
+const coverFile = c => artFiles[Number(c.id)-1];
+const archiveArt = c => asset(coverFile(c)+'.webp');
+// Coordinates are percentages of each source image at the midpoint of the eyes.
+const stampEyes = {
+ ftx: [49, 43],
+ onecoin: [48, 33],
+ binance: [51, 36],
+ 'sam-bankman-fried': [35, 40],
+ 'ruja-ignatova': [52, 45],
+ 'changpeng-zhao': [54, 24],
+ 'alex-mashinsky': [51, 23]
+};
+function stampPosition(image){
+ const eyes=stampEyes[image];
+ return eyes?' style="--stamp-x:'+eyes[0]+'%;--stamp-y:'+eyes[1]+'%"':'';
+}
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const pad = num => String(num).padStart(2,'0');
 const byId = id => cases.find(c=>c.id===id);
@@ -66,7 +81,7 @@ function renderCards(animate=false){
   const n=visibleCases(), track=$('#card-track');
   track.innerHTML=Array.from({length:n},(_,i)=>cases[(startCard+i)%cases.length]).map(c=>{
     const stamp=({'Fraud':'SCAM','Enforcement':'GUILTY','Hack':'HACKED'})[c.category] || 'ON FILE';
-    return '<a class="case-card" href="'+caseURL(c)+'"  aria-label="Open '+escapeHTML(c.title)+' case file"><span class="card-photo"><img loading="lazy" alt="Editorial case illustration for '+escapeHTML(c.title)+'" src="'+archiveArt(c)+'"><span class="filetag">FILE <b>№ '+c.id+'</b></span><span class="stampprint">'+(c.id==='002'?'CHARGED':c.id==='005'?'CASE FILE':stamp)+'</span></span><span class="cardbody"><span class="card-meta"><span class="type">'+c.category+'</span><span>'+c.date+'</span></span><b class="card-title">'+escapeHTML(c.title)+'</b><span class="card-amount"><b>'+c.amount+'</b> '+escapeHTML(c.metric)+'</span></span></a>';
+    return '<a class="case-card" href="'+caseURL(c)+'"  aria-label="Open '+escapeHTML(c.title)+' case file"><span class="card-photo"'+stampPosition(coverFile(c))+'><img loading="lazy" alt="Editorial case illustration for '+escapeHTML(c.title)+'" src="'+archiveArt(c)+'"><span class="filetag">FILE <b>№ '+c.id+'</b></span><span class="stampprint">'+(c.id==='002'?'CHARGED':c.id==='005'?'CASE FILE':stamp)+'</span></span><span class="cardbody"><span class="card-meta"><span class="type">'+c.category+'</span><span>'+c.date+'</span></span><b class="card-title">'+escapeHTML(c.title)+'</b><span class="card-amount"><b>'+c.amount+'</b> '+escapeHTML(c.metric)+'</span></span></a>';
   }).join('');
   $('#range').textContent='FILE '+pad(startCard+1)+' / '+pad(cases.length);
   $('.rail-mark').style.setProperty('--progress',((startCard+1)/cases.length*100)+'%');
@@ -160,7 +175,7 @@ function openFile(id,person=0){
  const alt=photo?'Photograph of '+p.name:'Editorial illustration of an anonymous figure seen from behind';
  const visual='<img src="'+img+'" alt="'+escapeHTML(alt)+'">';
  const credit=photo?'Archive photograph':'Editorial illustration';
- const card='<div class="subject"><div class="subject-picture">'+visual+'<span class="stampprint">'+escapeHTML(p.stamp)+'</span><span class="picture-credit">'+credit+'</span></div><div class="subject-info"><small>'+escapeHTML(p.stamp)+'</small><h3>'+escapeHTML(p.name)+'</h3><span class="role">'+escapeHTML(p.role)+'</span><p>'+escapeHTML(p.note)+'</p><blockquote>“'+escapeHTML(p.quote)+'”<cite>'+escapeHTML(p.quoteBy)+'</cite></blockquote></div></div>';
+ const card='<div class="subject"><div class="subject-picture"'+stampPosition(photo)+'>'+visual+'<span class="stampprint">'+escapeHTML(p.stamp)+'</span><span class="picture-credit">'+credit+'</span></div><div class="subject-info"><small>'+escapeHTML(p.stamp)+'</small><h3>'+escapeHTML(p.name)+'</h3><span class="role">'+escapeHTML(p.role)+'</span><p>'+escapeHTML(p.note)+'</p><blockquote>“'+escapeHTML(p.quote)+'”<cite>'+escapeHTML(p.quoteBy)+'</cite></blockquote></div></div>';
  const list=c.people.map((person,i)=>'<button type="button" class="subject-tab" data-subject="'+i+'" aria-pressed="'+(i===subjectIndex)+'"><span>'+pad(i+1)+'</span><b>'+escapeHTML(person.name)+'</b></button>').join('');
  const sources='<div class="token-rule dossier-sources"><b>PRIMARY SOURCES</b><p>'+external(c.source,c.sourceName)+(p.source?' &nbsp; '+external(p.source,'Subject source'):'')+(c.amountSource?' &nbsp; '+external(c.amountSource,'Amount source'):'')+(photo?' &nbsp; <button class="source-link" data-act="credits">Photo credit</button>':'')+'</p></div>';
  const before=cases[(fileIndex+cases.length-1)%cases.length],after=cases[(fileIndex+1)%cases.length];
@@ -237,8 +252,8 @@ function initializeDiploma(book){
   pose();
  }
  function spin(now){
-  if(visible&&!reduceMotion.matches&&!document.hidden&&!drag&&!modal.open&&now>holdSpinUntil){
-   angle+=Math.min(now-lastFrame,40)*0.012;
+  if(visible&&!document.hidden&&!drag&&!modal.open&&now>holdSpinUntil){
+   angle+=Math.min(now-lastFrame,40)*0.008;
    pose();
   }
   lastFrame=now;
@@ -275,7 +290,7 @@ function initializeDiploma(book){
    suppressClick=false;
   };
  }
- new IntersectionObserver(entries=>{visible=entries[0].isIntersecting}).observe(book);
+ new IntersectionObserver(entries=>{visible=entries[0].isIntersecting}).observe(book.closest('.relic-bay'));
  requestAnimationFrame(spin);
  bindDrag(book,()=>openBook());
  bindDrag($('#rotate-diploma'),()=>rotate(45));
