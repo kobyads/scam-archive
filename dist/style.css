@@ -131,3 +131,33 @@ body[data-page="lab"] #polaroid{width:min(62%,292px)}
  body:not([data-page="home"]) main section h1,.page-heading h1{font-size:clamp(3.1rem,13vw,6rem)}
  body[data-page="wallets"] .wallet-section .section-head{align-items:flex-start}
 }
+
+.social-link{flex-shrink:0;white-space:nowrap}
+.case-share-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}
+.share-caption{white-space:pre-wrap;overflow-wrap:anywhere;font:.83rem/1.55 var(--mono)}
+.wallet-card-trigger{text-align:left;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.wallet-card-trigger:focus-visible{border-color:#ff8069}
+@media(hover:hover){
+ .wallet-card-trigger:hover{transform:rotate(-3deg) scale(1.045);border-color:#ff8069;box-shadow:8px 17px 26px #000b}
+}
+.wallet-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.wallet-dialog-head .dialog-title{margin:0}
+.wallet-dialog-nav{flex-shrink:0}
+.wallet-dialog-slide{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;gap:clamp(18px,4vw,32px)}
+.wallet-dialog-slide .wallet-pass{padding:clamp(12px,2vw,20px)}
+.wallet-dialog-slide .wallet-id{font-size:clamp(1rem,2vw,1.45rem)}
+.wallet-dialog-slide .token-grid{margin-bottom:0}
+.wallet-dialog-slide+.dialog-intro{margin-top:22px}
+@media(max-width:600px){
+ .wallet-dialog-slide{grid-template-columns:1fr}
+ .wallet-dialog-slide .wallet-pass{width:min(94%,330px)}
+ .wallet-dialog-nav{gap:6px}
+}
+@media(max-width:380px){
+ .nav-actions>.social-link{width:30px}
+ .nav-actions{gap:6px}
+ .wallet-dialog-head .dialog-title{font-size:2rem}
+}
+@media(prefers-reduced-motion:reduce){
+ .wallet-card-trigger{transition:none}
+}
