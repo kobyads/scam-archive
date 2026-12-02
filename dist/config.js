@@ -3,7 +3,7 @@
 window.ARCHIVE_CONFIG = {
   ticker: "$SCAM",
   tokenName: "Scam Archive",
-  mint: "",
+  mint: "GYdY51QeFeMEfGFtPCH29EL8tCWK6XEYtgSiVM1npump",
   developerWallet: "",
   xHandle: "ScamArchive",
   siteUrl: "https://the-scam-archive-evidence-room.versatilenorth32.chatgpt.site",

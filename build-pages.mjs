@@ -115,7 +115,10 @@ write('holder-badges.html','Holder Badges','Explore badge tiers and look up publ
   action('secondary','#badge-check','Check a badge','wallet')
 ).replace(/<button data-act="badges" class="holder-card">/g,'<a href="#badge-check" class="holder-card">').replace(/<\/span><\/button>/g,'</span></a>')+
   wrap(`<div id="badge-check">${panel('badges',noscript)}</div>`),{group:'holders'});
-write('token.html','Token Dossier','Launch details, disclosed wallets, burn receipts and archive dispatches.',wrap(header('SOLANA / PROJECT REGISTER','TOKEN DOSSIER')+panel('token','<p>Awaiting verified mint.</p>')),{kind:'token'});
+const tokenFallback = config.mint
+  ? `<div class="fact-box"><small>Solana mint</small><p class="mono-value">${esc(config.mint)}</p></div><div class="dialog-tools">${action('primary','https://pump.fun/coin/'+encodeURIComponent(config.mint),'Buy on pump.fun','coin')}</div>`
+  : '<p>Awaiting verified mint.</p>';
+write('token.html','Token Dossier','Launch details, disclosed wallets, burn receipts and archive dispatches.',wrap(header('SOLANA / PROJECT REGISTER','TOKEN DOSSIER')+panel('token',tokenFallback)),{kind:'token'});
 write('future-file.html','Unassigned File','Suggest a future case or make your own parody exhibit.',wrap(header('CASE INTAKE','UNASSIGNED FILE')+panel('future',noscript)),{group:'cases',kind:'future'});
 write('about.html','About the Archive','The project’s editorial notes and photo credits.',wrap(header('EDITORIAL NOTE','BEHIND THE BOARD')+panel('about',noscript)),{kind:'about'});
 
