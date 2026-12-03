@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход · Scam Archive</title>
+  <link rel="stylesheet" href="editor.css">
+  <script src="login.js" defer></script>
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <h1>Вход в редакцию</h1>
+    <form id="login-form" method="post">
+      <label>Логин <input name="username" autocomplete="username" maxlength="256" required></label>
+      <label>Пароль <input name="password" type="password" autocomplete="current-password" maxlength="1024" required></label>
+      <button class="primary" type="submit">Войти</button>
+    </form>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <a href="/">На сайт</a>
+  </main>
+</body>
+</html>

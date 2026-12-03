@@ -1,17 +1,18 @@
-import {readFileSync, writeFileSync, readdirSync} from 'node:fs';
+import {readFileSync, writeFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
 import {runInNewContext} from 'node:vm';
 
-const output = new URL('./dist/', import.meta.url);
+export const output = new URL('./dist/', import.meta.url);
 const script = name => readFileSync(new URL(name, output), 'utf8');
 const data = {window: {}};
 runInNewContext(script('cases.js'), data);
 runInNewContext(script('config.js'), data);
-const cases = data.window.ARCHIVE_CASES;
+export const initialCases = data.window.ARCHIVE_CASES;
 const config = data.window.ARCHIVE_CONFIG;
 const home = readFileSync(new URL('./templates/home.html', import.meta.url), 'utf8');
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const slug = title => title.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const destination = item => 'case-' + slug(item.title) + '.html';
+export const slug = title => title.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const destination = item => 'case-' + (item.slug || slug(item.title)) + '.html';
 const nav = [
   ['case-files.html','Case files','cases'],['stamp-lab.html','Stamp lab','lab'],
   ['black-diploma.html','Black diploma','diploma'],['top-wallets.html','Top wallets','wallets'],
@@ -20,6 +21,8 @@ const nav = [
 const links = [['daily-dossier.html','Daily dossier'],['future-file.html','Submit a lead'],['token.html','Token dossier'],['about.html','About']];
 const profile = (style, label) => `<a class="${style}" href="https://x.com/${encodeURIComponent(config.xHandle)}" target="_blank" rel="noopener noreferrer" aria-label="Follow @${esc(config.xHandle)} on X"><i data-icon="x"></i>${label}</a>`;
 const details = item => `<div class="index-row"><span class="yr">${item.year}</span><span><a href="${destination(item)}"><b>${esc(item.title)}</b></a><small>${esc(item.date)} · ${esc(item.category)}</small></span><span class="amount">${esc(item.amount)}<small>${esc(item.metric)}</small></span></div>`;
+export function renderPages(cases, managedScript = '') {
+const pages = new Map();
 function layout({url,title,description,group='',kind='',body,homePage=false,cover=''}){
   const active = item => group===item[2] || url===item[0];
   const href = (item, attributes='') => `<a href="${item[0]}"${active(item)?' class="nav-active" aria-current="'+(url===item[0]?'page':'location')+'"':''}${attributes}>${item[1]}</a>`;
@@ -55,12 +58,12 @@ ${body}
 <footer class="wrap footer"><a class="brand" href="index.html"><span class="brand-mark" data-icon="fingerprint"></span> SCAM ARCHIVE</a><p>Crypto case files &amp; on-chain satire.</p><div>${links.map(item=>`<a class="text-btn" href="${item[0]}">${item[1]}</a>`).join('')}${profile('text-btn social-link','@'+esc(config.xHandle))}</div></footer>
 <dialog id="modal" aria-labelledby="dialog-title"><div class="dialog-shell"><div class="dialog-top"><span class="kicker" id="dialog-label"></span><button class="icon-button" id="dialog-close" aria-label="Close dialog"><i data-icon="close"></i></button></div><div id="dialog-content"></div></div></dialog>
 <div role="status" aria-live="polite" id="toast"></div>
-<script src="config.js"></script><script src="cases.js"></script><script src="icons.js"></script><script src="app.js"></script><script src="wallets.js"></script>
+<script src="config.js"></script>${managedScript ? `<script>${managedScript}</script>` : '<script src="cases.js"></script>'}<script src="icons.js"></script><script src="app.js"></script><script src="wallets.js"></script>${managedScript ? '<script src="analytics.js"></script>' : ''}
 </body></html>
 `;
 }
 function write(url,title,description,body,options={}){
-  writeFileSync(new URL(url, output), layout({url,title:title+' — The Scam Archive',description,body,...options}));
+  pages.set(url, layout({url,title:title+' — The Scam Archive',description,body,...options}));
 }
 function section(id){
   const match = home.match(new RegExp('<section id="'+id+'"[^]*?</section>'));
@@ -88,7 +91,7 @@ write('index.html','Crypto Case Files','Follow the red thread through crypto’s
 write('case-files.html','Case Files','Search the chronological archive of crypto fraud, theft and enforcement.',wrap(
   header('THE INVESTIGATION BOARD','CASE FILES','Search by case or person, filter by incident type or follow the timeline.')+
   `<div class="page-shortcuts">${action('secondary','daily-dossier.html','Dossier of the day','calendar')}${action('secondary','future-file.html','Unassigned file','plus')}</div>`+
-  panel('index',`<div class="index-list">${[...cases].sort((a,b)=>a.sortDate.localeCompare(b.sortDate)).map(details).join('')}</div>`)
+  panel('index',`<div class="index-list">${(managedScript ? cases : [...cases].sort((a,b)=>a.sortDate.localeCompare(b.sortDate))).map(details).join('')}</div>`)
 ),{group:'cases'});
 write('daily-dossier.html','Daily Dossier','A different case from the archive every UTC day.',wrap(
   header('FEATURED FILE','DAILY DOSSIER','A different case from the archive each UTC day.')+
@@ -96,11 +99,11 @@ write('daily-dossier.html','Daily Dossier','A different case from the archive ev
 ),{group:'cases',kind:'daily'});
 const covers = ["ftx","onecoin","bybit","stake","binance","bitconnect","terra","celsius","bitfinex","ronin","quadriga","safemoon","hyperfund","btcst","mtgox"];
 for(const item of cases){
-  const hero = `<header class="file-head" style="--case-cover: url(assets/${covers[item.id-1]}.webp)"><div>${header('CASE FILE № '+item.id+' / '+esc(item.category),esc(item.title),esc(item.subtitle))}</div><div class="file-total"><small>${esc(item.metric)}</small><strong>${esc(item.amount)}</strong><span>${esc(item.date)} · ${esc(item.dateLabel)}</span></div></header>`;
+  const hero = `<header class="file-head" style="--case-cover: url(assets/${covers[item.id-1] || 'hero'}.webp)"><div>${header('CASE FILE № '+item.id+' / '+esc(item.category),esc(item.title),esc(item.subtitle))}</div><div class="file-total"><small>${esc(item.metric)}</small><strong>${esc(item.amount)}</strong><span>${esc(item.date)} · ${esc(item.dateLabel)}</span></div></header>`;
   const fallback = `<h2>People &amp; parties</h2><ul class="rule-list">${item.people.map(person=>`<li><strong>${esc(person.name)}</strong> · ${esc(person.role)}<p>${esc(person.note)}</p></li>`).join('')}</ul><a class="source-link" href="${esc(item.source)}">${esc(item.sourceName)}</a>`;
   write(destination(item),item.title, item.summary,wrap(hero+
-    `<p class="file-summary">${esc(item.summary)}</p><div data-file-id="${item.id}">${panel('file',fallback)}</div>`
-  ),{group:'cases',kind:'file',cover:covers[item.id-1]});
+    `<p class="file-summary">${esc(item.summary)}</p>${(item.body || '').split(/\n\s*\n/).filter(Boolean).map(text => `<p class="file-summary">${esc(text)}</p>`).join('')}<div data-file-id="${item.id}">${panel('file',fallback)}</div>`
+  ),{group:'cases',kind:'file',cover:covers[item.id-1] || 'hero'});
 }
 write('stamp-lab.html','Stamp Lab','Create a parody polaroid and export it as a PNG.',section('lab')+noscript,{group:'lab'});
 write('black-diploma.html','Black Diploma','Rotate the obsidian relic and inspect its six-page field guide.',section('diploma')+wrap(
@@ -122,5 +125,11 @@ write('token.html','Token Dossier','Launch details, disclosed wallets, burn rece
 write('future-file.html','Unassigned File','Suggest a future case or make your own parody exhibit.',wrap(header('CASE INTAKE','UNASSIGNED FILE')+panel('future',noscript)),{group:'cases',kind:'future'});
 write('about.html','About the Archive','The project’s editorial notes and photo credits.',wrap(header('EDITORIAL NOTE','BEHIND THE BOARD')+panel('about',noscript)),{kind:'about'});
 
-const created = readdirSync(output).filter(name => name.endsWith('.html'));
-console.log(`Built ${created.length} HTML pages (${cases.length} case files).`);
+return pages;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const pages = renderPages(initialCases);
+  for (const [name, html] of pages) writeFileSync(new URL(name, output), html);
+  console.log(`Built ${pages.size} HTML pages (${initialCases.length} case files).`);
+}

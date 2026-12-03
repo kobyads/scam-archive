@@ -2,10 +2,13 @@
 (() => {
  if(!$('#wallet-cabinet'))return;
  const tokenPrograms=new Set(['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb']);
- const fixture=[12800000,7400000,4250000,1600000,925000].map((n,i)=>({owner:'SPECIMEN-'+pad(i+1),raw:BigInt(n)}));
+ const settings=window.ARCHIVE_WALLETS || {};
+ const projectMint=settings.mint ?? (mintReady ? config.mint : '');
+ const excluded=new Set(settings.excluded);
+ const fixture=[12800000,7400000,4250000,1600000,925000].slice(0,settings.limit ?? 20).map((n,i)=>({owner:'SPECIMEN-'+pad(i+1),raw:BigInt(n)}));
  let register={rows:fixture,total:1000000000n,decimals:0,mint:'',mode:'demo',token:'$SCAM'};
  let playing=!reduceMotion.matches,index=0,timer=0,visible=false,request=0,loading=false;
- let activeMint=mintReady?config.mint:'',loadedAt=0;
+ let activeMint=projectMint,loadedAt=0;
  let walletOpener='';
  const deck=$('#wallet-cabinet'),card=$('#wallet-slide');
  const short=s=>s.length<18?s:s.slice(0,7)+'…'+s.slice(-6);
@@ -92,10 +95,10 @@
   walletOpener='';
  });
  function sourceForm(){
-  showDialog('wallet-source','ON-CHAIN REGISTRY / DATA SOURCE','<h2 class="dialog-title" id="dialog-title">Load a public mint.</h2><p class="dialog-intro">Read the current top owners of a Solana token. A mint entered here opens a reference board for this visit.</p><form id="mint-form" class="form-panel"><label for="registry-mint">Solana mint address</label><input class="dialog-input" id="registry-mint" autocomplete="off" required spellcheck="false" placeholder="Paste a token mint"><p class="feedback" id="mint-feedback" role="status"></p><div class="dialog-tools"><button class="btn primary">'+icon('search')+' Load wallets</button>'+(activeMint?'<button type="button" class="btn secondary" id="restore-register">Restore '+(mintReady?'project mint':'specimen board')+'</button>':'')+'</div></form>');
+  showDialog('wallet-source','ON-CHAIN REGISTRY / DATA SOURCE','<h2 class="dialog-title" id="dialog-title">Load a public mint.</h2><p class="dialog-intro">Read the current top owners of a Solana token. A mint entered here opens a reference board for this visit.</p><form id="mint-form" class="form-panel"><label for="registry-mint">Solana mint address</label><input class="dialog-input" id="registry-mint" autocomplete="off" required spellcheck="false" placeholder="Paste a token mint"><p class="feedback" id="mint-feedback" role="status"></p><div class="dialog-tools"><button class="btn primary">'+icon('search')+' Load wallets</button>'+(activeMint?'<button type="button" class="btn secondary" id="restore-register">Restore '+(projectMint?'project mint':'specimen board')+'</button>':'')+'</div></form>');
   $('#registry-mint').value=activeMint;
   $('#mint-form').onsubmit=async e=>{e.preventDefault();const input=$('#registry-mint'),el=$('#mint-feedback'),btn=e.target.querySelector('button');const mint=input.value.trim();if(!addressOK(mint)){el.textContent='Enter a valid 32-byte Solana mint address.';return}btn.disabled=true;el.textContent='Reading the mint and finalized token accounts…';try{await load(mint);if(modal.open&&view==='wallet-source')closeModal()}catch(error){el.textContent=error.message}finally{btn.disabled=false}};
-  const restore=$('#restore-register');if(restore)restore.onclick=async()=>{request++;activeMint=mintReady?config.mint:'';if(mintReady){try{await load(activeMint);closeModal()}catch(e){$('#mint-feedback').textContent=e.message}}else{loading=false;register={rows:fixture,total:1000000000n,decimals:0,mint:'',mode:'demo',token:'$SCAM'};index=0;paint();schedule();closeModal()}};
+  const restore=$('#restore-register');if(restore)restore.onclick=async()=>{request++;activeMint=projectMint;if(projectMint){try{await load(activeMint);closeModal()}catch(e){$('#mint-feedback').textContent=e.message}}else{loading=false;register={rows:fixture,total:1000000000n,decimals:0,mint:'',mode:'demo',token:'$SCAM'};index=0;paint();schedule();closeModal()}};
  }
  async function load(mint){
   const seq=++request;loading=true;
@@ -111,9 +114,10 @@
    }
    const supply=await rpc('getTokenSupply',[mint,{commitment:'finalized'}]);
    if(supply.context.slot<snapshot.context.slot)throw new Error('The supply reading is behind the holder snapshot. Refresh to retry.');
-   const rows=[...balances].map(([owner,raw])=>({owner,raw})).sort((a,b)=>a.raw===b.raw?(a.owner<b.owner?-1:1):a.raw>b.raw?-1:1).slice(0,20);
+   const isProject=mint===projectMint;
+   const rows=[...balances].filter(([owner])=>!isProject||!excluded.has(owner)).map(([owner,raw])=>({owner,raw})).sort((a,b)=>a.raw===b.raw?(a.owner<b.owner?-1:1):a.raw>b.raw?-1:1).slice(0,isProject ? settings.limit ?? 20 : 20);
    if(seq!==request)return;
-   activeMint=mint;index=0;loadedAt=Date.now();register={rows,total:BigInt(supply.value.amount),decimals:supply.value.decimals,mint,slot:snapshot.context.slot,mode:!rows.length?'empty':mint===config.mint?'live':'reference',token:mint===config.mint?config.ticker:'TOKENS'};paint(true);schedule();
+   activeMint=mint;index=0;loadedAt=Date.now();register={rows,total:BigInt(supply.value.amount),decimals:supply.value.decimals,mint,slot:snapshot.context.slot,mode:!rows.length?'empty':isProject?'live':'reference',token:isProject?config.ticker:'TOKENS'};paint(true);schedule();
    if(view==='wallet'){if(rows.length)inspect();else closeModal()}
   }catch(e){if(seq!==request)return;const message=e.message.startsWith('This address')?e.message:'Could not retrieve the full owner register. The RPC may limit token scans. Retry or use an indexed RPC in the site configuration.';throw new Error(message)}finally{if(seq===request)loading=false}
  }

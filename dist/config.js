@@ -6,7 +6,7 @@ window.ARCHIVE_CONFIG = {
   mint: "GYdY51QeFeMEfGFtPCH29EL8tCWK6XEYtgSiVM1npump",
   developerWallet: "",
   xHandle: "ScamArchive",
-  siteUrl: "https://the-scam-archive-evidence-room.versatilenorth32.chatgpt.site",
+  siteUrl: "https://scamarchive.xyz",
   rpc: "https://api.mainnet-beta.solana.com",
   draws: [],
   burnTransactions: []
